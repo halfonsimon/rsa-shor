@@ -11,8 +11,7 @@ def xor_bytes(data: bytes, key: bytes) -> bytes:
     """XOR each byte of data with the key, cycling through the key.
 
     Example: xor_bytes(b"hello", b"abc") == bytes([9, 7, 15, 13, 13])
-
-    TODO: implement this. Check it with: python3 chat/xor_cipher.py
+    
     (expected first line: encrypt(b'hello', b'abc') = b'09070f0d0d')
     """
     return bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
