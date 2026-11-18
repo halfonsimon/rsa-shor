@@ -8,6 +8,7 @@ Learning project: never use this crypto for real data.
 
 - Rough direction: [`docs/plan.md`](docs/plan.md)
 - Notes: [`docs/notes.md`](docs/notes.md)
+- Visual walkthrough of `chat/chat.py` (sockets, threads, bytes, step by step, EN/FR): [How chat.py works](https://claude.ai/artifact/5uythyx5SwEQXqDa91v8Tf)
 
 ## How we work
 
