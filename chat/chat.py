@@ -12,6 +12,8 @@ Both sides can type at any time; messages appear on the other side.
 Press Ctrl+C (or Ctrl+D / Ctrl+Z+Enter on Windows) to quit.
 """
 
+from __future__ import annotations  # lets "bytes | None" work on Python 3.7-3.9 too
+
 import os
 import socket
 import sys
