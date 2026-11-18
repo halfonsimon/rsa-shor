@@ -14,7 +14,7 @@ import socket
 import sys
 import threading
 
-PORT = 5000  # any free port above 1024 works; both sides must agree on it
+PORT = 5050  # any free port above 1024 works; both sides must agree on it
 
 
 def receive_loop(sock: socket.socket) -> None:
@@ -57,6 +57,7 @@ def run_server() -> socket.socket:
     conn, addr = listener.accept()    # blocks until a client connects
     listener.close()                  # we only want one partner, stop listening
     print(f"[connected to {addr[0]}:{addr[1]}] - start typing")
+    print(conn)
     return conn
 
 
@@ -65,6 +66,7 @@ def run_client(server_ip: str) -> socket.socket:
     conn = socket.create_connection((server_ip, PORT), timeout=10)  # TCP handshake
     conn.settimeout(None)  # back to blocking mode after connecting
     print("[connected] - start typing")
+    print(conn)
     return conn
 
 
