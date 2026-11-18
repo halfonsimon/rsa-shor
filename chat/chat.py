@@ -103,7 +103,7 @@ def main() -> None:
         sys.exit(1)
 
     key = key_arg.encode("utf-8") if key_arg else None
-    print("[encryption: XOR]" if key else "[encryption: none - plain text]")
+    print("[encryption: GUESS?]" if key else "[encryption: NONE!!! ]")
 
     # One thread listens while the main thread waits for your typing,
     # so both people can send at any time.
