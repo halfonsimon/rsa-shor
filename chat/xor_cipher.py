@@ -15,7 +15,7 @@ def xor_bytes(data: bytes, key: bytes) -> bytes:
     TODO: implement this. Check it with: python3 chat/xor_cipher.py
     (expected first line: encrypt(b'hello', b'abc') = b'09070f0d0d')
     """
-    raise NotImplementedError("xor_bytes: your turn!")
+    return bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
 
 
 def encrypt(plaintext: bytes, key: bytes) -> bytes:
