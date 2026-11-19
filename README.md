@@ -10,6 +10,7 @@ Learning project: never use this crypto for real data.
 - Notes: [`docs/notes.md`](docs/notes.md)
 - Visual walkthrough of `chat/chat.py` (sockets, threads, bytes, step by step, EN/FR): [How chat.py works](https://claude.ai/artifact/5uythyx5SwEQXqDa91v8Tf)
 - Visual walkthrough of Eve (MITM relay + why XOR blinds her, step by step, EN/FR): [How Eve works](https://claude.ai/artifact/4w2VfkdDceyufsxhmoLxvr)
+- Visual walkthrough of Shor's quantum core (how it finds the period r, interactive, FR): [How the quantum part finds r](https://claude.ai/artifact/Vo1kGYAKtQczTU1TNX4fgR)
 
 ## Run it
 
