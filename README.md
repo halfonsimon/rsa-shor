@@ -11,6 +11,17 @@ Learning project: never use this crypto for real data.
 - Visual walkthrough of `chat/chat.py` (sockets, threads, bytes, step by step, EN/FR): [How chat.py works](https://claude.ai/artifact/5uythyx5SwEQXqDa91v8Tf)
 - Visual walkthrough of Eve (MITM relay + why XOR blinds her, step by step, EN/FR): [How Eve works](https://claude.ai/artifact/4w2VfkdDceyufsxhmoLxvr)
 
+## Run it
+
+```bash
+python chat/rsa.py                    # B, once: creates the RSA keys, give chat/public.txt to A
+python chat/chat.py server            # B
+python eve/relay.py <B-ip>            # Eve (optional), in the middle
+python chat/chat.py client <ip>       # A: B's ip, or Eve's ip to go through her
+```
+
+A picks a random XOR key, encrypts it with B's public key (RSA) and sends it as one line `KEY c1,...,c16`. Then every message is XOR-encrypted. Eve only sees numbers, then hex.
+
 ## How we work
 
 ```mermaid
