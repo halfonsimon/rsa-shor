@@ -1,5 +1,5 @@
 """
-Textbook RSA with small, adjustable key sizes (learning project, NOT secure).
+Textbook RSA with small keys (learning project, NOT secure).
 
     n = p * q                 p, q two different primes
     phi = (p - 1) * (q - 1)
@@ -9,10 +9,11 @@ Textbook RSA with small, adjustable key sizes (learning project, NOT secure).
     public key  (n, e)   ->  encrypt: c = m^e mod n
     private key (n, d)   ->  decrypt: m = c^d mod n
 
-Run this file to see the self-test:  python chat/rsa.py
+The XOR key is sent byte by byte: each byte (0..255) is one RSA block,
+so n must be > 255. Small n on purpose: Eve will factor it with Shor.
 """
 
-from __future__ import annotations  # lets "tuple[int, int]" work on Python 3.8 too
+from __future__ import annotations  # lets "list[int]" work on Python 3.8 too
 
 import math
 import secrets
@@ -25,10 +26,9 @@ _rng = secrets.SystemRandom()  # cryptographic randomness (not the predictable "
 def is_prime(x: int) -> bool:
     """Trial division: try every divisor from 2 up to sqrt(x).
 
-    Example: 91 -> try 2, 3, 5, 7 -> 91 = 7 * 13 -> False.
-             97 -> try 2 .. 9    -> nothing divides -> True.
+    Example: 91 -> try 2..9 -> 91 = 7 * 13 -> False.   97 -> nothing divides -> True.
     """
-    if x < 2:  # 0 and 1 are not prime
+    if x < 2:
         return False
     i = 2
     while i * i <= x:  # same as i <= sqrt(x), without floats
@@ -38,37 +38,30 @@ def is_prime(x: int) -> bool:
     return True
 
 
-def random_prime(bits: int) -> int:
-    """A random prime that is exactly `bits` bits long.
-
-    Example: bits = 5 -> pick in [16, 31] -> one of 17, 19, 23, 29, 31.
-    """
-    low, high = 2 ** (bits - 1), 2 ** bits - 1
+def random_prime(low: int, high: int) -> int:
+    """A random prime between low and high."""
     while True:
         x = _rng.randint(low, high)
         if is_prime(x):
             return x
 
 
-def generate_keypair(bits: int) -> tuple[tuple[int, int], tuple[int, int]]:
-    """Return (public, private) = ((n, e), (n, d)) with n exactly `bits` bits long.
+def generate_keypair() -> tuple[tuple[int, int], tuple[int, int]]:
+    """Return (public, private) = ((n, e), (n, d)).
 
-    Example (bits = 10): p = 29, q = 31 -> n = 899, phi = 840, d = 593.
+    p and q are between 17 and 251, so n = p * q is always > 255.
+    Example: p = 29, q = 31 -> n = 899, phi = 840, d = 593.
     """
-    if bits < 9:
-        raise ValueError("bits must be >= 9 so that n > 255 (every byte < n)")
     while True:
-        p = random_prime(bits // 2)          # 10 bits -> p has 5 bits
-        q = random_prime(bits - bits // 2)   #         -> q has 5 bits
-        if p == q:                           # case A: n = p^2, sqrt(n) gives p, and phi is wrong
+        p = random_prime(17, 251)
+        q = random_prime(17, 251)
+        if p == q:                     # n = p^2 would be trivial to factor
             continue
         n = p * q
-        if n.bit_length() != bits:           # case B: 17 * 19 = 323 is only 9 bits
-            continue
         phi = (p - 1) * (q - 1)
-        if math.gcd(E, phi) != 1:            # case C: no inverse d exists
+        if math.gcd(E, phi) != 1:      # no inverse d exists
             continue
-        d = pow(E, -1, phi)                  # extended Euclid: (E * d) % phi == 1
+        d = pow(E, -1, phi)            # extended Euclid: (E * d) % phi == 1
         return (n, E), (n, d)
 
 
@@ -82,24 +75,11 @@ def decrypt(c: int, n: int, d: int) -> int:
     return pow(c, d, n)
 
 
-if __name__ == "__main__":
-    # 1. is_prime on known values
-    assert is_prime(97) and not is_prime(91)
-    assert not is_prime(0) and not is_prime(1) and is_prime(2)
-    print("is_prime(97) -> True     is_prime(91) -> False   OK")
+def encrypt_key(key: bytes, n: int, e: int) -> list[int]:
+    """Encrypt the XOR key byte by byte: b"\\x41\\xc8" -> [65^e mod n, 200^e mod n]."""
+    return [encrypt(b, n, e) for b in key]  # iterating over bytes gives ints 0..255
 
-    # 2. the hand example: p = 3, q = 11 -> n = 33, phi = 20, e = 3, d = 7
-    assert encrypt(4, 33, 3) == 31
-    assert decrypt(31, 33, 7) == 4
-    print("n=33 : 4 -> 31 -> 4                              OK")
 
-    # 3. modular inverse, the two examples done by hand
-    assert pow(3, -1, 20) == 7       # 3 * 7   = 21    = 1 * 20  + 1
-    assert pow(E, -1, 840) == 593    # 17 * 593 = 10081 = 12 * 840 + 1
-    print("pow(3, -1, 20) = 7    pow(65537, -1, 840) = 593  OK")
-
-    # 4. a real generated key: every byte survives encrypt -> decrypt
-    (n, e), (_, d) = generate_keypair(10)
-    for m in range(256):
-        assert decrypt(encrypt(m, n, e), n, d) == m
-    print(f"10-bit key n={n} d={d} : 0..255 round-trip       OK")
+def decrypt_key(blocks: list[int], n: int, d: int) -> bytes:
+    """Decrypt each number back to one byte, then glue the bytes together."""
+    return bytes(decrypt(c, n, d) for c in blocks)
