@@ -83,3 +83,16 @@ def encrypt_key(key: bytes, n: int, e: int) -> list[int]:
 def decrypt_key(blocks: list[int], n: int, d: int) -> bytes:
     """Decrypt each number back to one byte, then glue the bytes together."""
     return bytes(decrypt(c, n, d) for c in blocks)
+
+
+if __name__ == "__main__":
+    # B runs this ONCE:  python chat/rsa.py
+    # It writes the two keys next to this file (chat/), whatever folder you run it from.
+    from pathlib import Path
+
+    folder = Path(__file__).parent
+    (n, e), (_, d) = generate_keypair()
+    (folder / "public.txt").write_text(f"{n} {e}\n")   # give this file to A
+    (folder / "private.txt").write_text(f"{n} {d}\n")  # never leaves B, never on GitHub
+    print(f"public key  (n, e) = ({n}, {e})  -> chat/public.txt")
+    print(f"private key (n, d) = ({n}, {d})  -> chat/private.txt")
