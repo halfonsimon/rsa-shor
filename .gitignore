@@ -8,6 +8,4 @@ venv/
 .vscode/
 logs/
 *.log
-eve_log.jsonl
-eve/eve_log.jsonl
 chat/private.txt
