@@ -1,12 +1,16 @@
 """
-A minimal two-way chat over TCP, with optional repeating-key XOR encryption.
+A minimal two-way chat over TCP, XOR-encrypted, with the XOR key sent by RSA.
 
 Usage:
-    python chat/chat.py server [key]              # run on one laptop (waits for a connection)
-    python chat/chat.py client <server-ip> [key]  # run on the other laptop
+    python chat/rsa.py                     # once, on B's laptop: creates the RSA keys
+                                           # then copy chat/public.txt to A's laptop
+    python chat/chat.py server             # B: waits for a connection
+    python chat/chat.py client <server-ip> # A: connects
 
-Without a key, messages travel as plain text. With a key (the same on both
-sides), every message is XOR-encrypted and sent as hex.
+Handshake (right after connecting):
+    A picks a random 16-byte XOR key, encrypts it with B's public key (RSA)
+    and sends one line "KEY c1,c2,...,c16". B decrypts it with its private key.
+    Then every message is XOR-encrypted with that key and sent as hex.
 
 Both sides can type at any time; messages appear on the other side.
 Press Ctrl+C (or Ctrl+D / Ctrl+Z+Enter on Windows) to quit.
@@ -15,13 +19,18 @@ Press Ctrl+C (or Ctrl+D / Ctrl+Z+Enter on Windows) to quit.
 from __future__ import annotations  # lets "bytes | None" work on Python 3.7-3.9 too
 
 import os
+import secrets
 import socket
 import sys
 import threading
+from pathlib import Path
 
+from rsa import decrypt_key, encrypt_key
 from xor_cipher import decrypt, encrypt
 
 PORT = 5050  # any free port above 1024 works; both sides must agree on it
+KEY_LEN = 16  # length of the XOR key in bytes (part of the protocol)
+FOLDER = Path(__file__).parent  # chat/, where public.txt and private.txt live
 
 
 def receive_loop(sock: socket.socket, key: bytes | None) -> None:
@@ -68,6 +77,48 @@ def send_loop(sock: socket.socket, key: bytes | None) -> None:
         print("[you left]")
 
 
+def recv_line(sock: socket.socket) -> bytes:
+    """Read ONE line, byte by byte, and stop right after the newline.
+
+    Reading 4096 bytes at once could also swallow the first chat message
+    sent right after the KEY line; reading byte by byte leaves it in the socket
+    for receive_loop. Slow, but we only use it once.
+    """
+    line = b""
+    while True:
+        byte = sock.recv(1)
+        if not byte:                     # connection closed during the handshake
+            raise ConnectionError("connection closed during the handshake")
+        if byte == b"\n":
+            return line
+        line += byte
+
+
+def read_key_file(name: str) -> tuple[int, int]:
+    """public.txt -> (n, e)   or   private.txt -> (n, d)."""
+    a, b = (FOLDER / name).read_text().split()
+    return int(a), int(b)
+
+
+def handshake_client(sock: socket.socket) -> bytes:
+    """A: choose the XOR key, send it encrypted with B's public key."""
+    n, e = read_key_file("public.txt")
+    key = secrets.token_bytes(KEY_LEN)                 # 16 random bytes
+    blocks = encrypt_key(key, n, e)                    # 16 numbers c = byte^e mod n
+    # build the line "KEY c1,c2,...,c16" and send it as ASCII bytes
+    sock.sendall(b"KEY " + ",".join(map(str, blocks)).encode("ascii") + b"\n")
+    # return the key so the main thread can use it for XOR-encrypting messages
+    return key
+
+
+def handshake_server(sock: socket.socket) -> bytes:
+    """B: receive the KEY line, decrypt it with the private key."""
+    n, d = read_key_file("private.txt")
+    line = recv_line(sock).decode("ascii")             # "KEY 2790,2616,..."
+    blocks = [int(c) for c in line.split(" ")[1].split(",")]
+    return decrypt_key(blocks, n, d)                   # byte = c^d mod n
+
+
 def run_server() -> socket.socket:
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)  # IPv4 + TCP
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # allow quick restarts
@@ -92,18 +143,17 @@ def run_client(server_ip: str) -> socket.socket:
 
 def main() -> None:
     args = sys.argv[1:]
-    if len(args) >= 1 and args[0] == "server":
-        key_arg = args[1] if len(args) >= 2 else None
+    if len(args) == 1 and args[0] == "server": # if server: it is B, it generate the keypair, send the public key to A
         conn = run_server()
-    elif len(args) >= 2 and args[0] == "client":
-        key_arg = args[2] if len(args) >= 3 else None
+        key = handshake_server(conn) 
+    elif len(args) == 2 and args[0] == "client": # if client: it is A, it receive the public key from B, send encrypted key (to decrypt the message) to B
         conn = run_client(args[1])
+        key = handshake_client(conn)
     else:
         print(__doc__)
         sys.exit(1)
 
-    key = key_arg.encode("utf-8") if key_arg else None
-    print("[encryption: GUESS?]" if key else "[encryption: NONE!!! ]")
+    print(f"[XOR key shared via RSA: {key.hex()}]")  # for the demo only
 
     # One thread listens while the main thread waits for your typing,
     # so both people can send at any time.
