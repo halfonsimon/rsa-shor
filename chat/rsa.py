@@ -58,6 +58,8 @@ def generate_keypair() -> tuple[tuple[int, int], tuple[int, int]]:
         if p == q:                     # n = p^2 would be trivial to factor
             continue
         n = p * q
+        if not (255 < n < 4096):       # This is for experimental purposes and not to exceed > ~1GB RAM
+            continue
         phi = (p - 1) * (q - 1)
         if math.gcd(E, phi) != 1:      # no inverse d exists
             continue

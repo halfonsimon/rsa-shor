@@ -4,8 +4,9 @@ A minimal two-way chat over TCP, XOR-encrypted, with the XOR key sent by RSA.
 Usage:
     python chat/rsa.py                     # once, on B's laptop: creates the RSA keys
                                            # then copy chat/public.txt to A's laptop
-    python chat/chat.py server             # B: waits for a connection
-    python chat/chat.py client <server-ip> # A: connects
+    python chat/chat.py server [port]             # B: waits for a connection
+    python chat/chat.py client <server-ip> [port] # A: connects
+    (port defaults to 5050; a different one lets A, Eve and B share one laptop)
 
 Handshake (right after connecting):
     A picks a random 16-byte XOR key, encrypts it with B's public key (RSA)
@@ -119,12 +120,12 @@ def handshake_server(sock: socket.socket) -> bytes:
     return decrypt_key(blocks, n, d)                   # byte = c^d mod n
 
 
-def run_server() -> socket.socket:
+def run_server(port: int = PORT) -> socket.socket:
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)  # IPv4 + TCP
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # allow quick restarts
-    listener.bind(("0.0.0.0", PORT))  # 0.0.0.0 = accept on every network interface
+    listener.bind(("0.0.0.0", port))  # 0.0.0.0 = accept on every network interface
     listener.listen(1)                # start listening; queue at most 1 waiting client
-    print(f"[waiting for a connection on port {PORT}...]")
+    print(f"[waiting for a connection on port {port}...]")
     conn, addr = listener.accept()    # blocks until a client connects
     listener.close()                  # we only want one partner, stop listening
     print(f"[connected to {addr[0]}:{addr[1]}] - start typing")
@@ -132,9 +133,9 @@ def run_server() -> socket.socket:
     return conn
 
 
-def run_client(server_ip: str) -> socket.socket:
-    print(f"[connecting to {server_ip}:{PORT}...]")
-    conn = socket.create_connection((server_ip, PORT), timeout=10)  # TCP handshake
+def run_client(server_ip: str, port: int = PORT) -> socket.socket:
+    print(f"[connecting to {server_ip}:{port}...]")
+    conn = socket.create_connection((server_ip, port), timeout=10)  # TCP handshake
     conn.settimeout(None)  # back to blocking mode after connecting
     print("[connected] - start typing")
     print(conn)
@@ -143,11 +144,11 @@ def run_client(server_ip: str) -> socket.socket:
 
 def main() -> None:
     args = sys.argv[1:]
-    if len(args) == 1 and args[0] == "server": # if server: it is B, it generate the keypair, send the public key to A
-        conn = run_server()
-        key = handshake_server(conn) 
-    elif len(args) == 2 and args[0] == "client": # if client: it is A, it receive the public key from B, send encrypted key (to decrypt the message) to B
-        conn = run_client(args[1])
+    if len(args) in (1, 2) and args[0] == "server": # if server: it is B, it generate the keypair, send the public key to A
+        conn = run_server(int(args[1]) if len(args) == 2 else PORT)
+        key = handshake_server(conn)
+    elif len(args) in (2, 3) and args[0] == "client": # if client: it is A, it receive the public key from B, send encrypted key (to decrypt the message) to B
+        conn = run_client(args[1], int(args[2]) if len(args) == 3 else PORT)
         key = handshake_client(conn)
     else:
         print(__doc__)
