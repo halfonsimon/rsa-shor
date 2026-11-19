@@ -60,7 +60,7 @@ def period_quantum(a, n):
     """One run of the (simulated) quantum circuit, then read r from the measured y.
 
     We do not simulate gates: we compute the state the circuit produces at each
-    stage of the whiteboard, then draw the measurement with the right probabilities.
+    stage of the whiteboard (YouTube from Elucyda), then draw the measurement with the right probabilities.
     Returns r, or None if this measurement was useless (then try another a).
     """
     m = 2 * n.bit_length()                        # counting qubits (top register)
