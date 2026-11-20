@@ -172,6 +172,41 @@
   .readout .k { font-size: 12px; color: var(--muted); }
   .readout .v { font-family: var(--mono); font-size: 15px; }
   .rec { cursor: pointer; }
+
+  /* section 5 */
+  .s5-pick { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; background: var(--accent-soft); border-radius: 12px;
+             padding: 12px 14px; margin: 16px 0; }
+  .s5-pick label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 4px; }
+  .s5-pick .now { font-size: 14px; }
+  .toc { columns: 2; column-gap: 28px; font-size: 15px; padding-left: 20px; margin: 8px 0 0; }
+  @media (max-width: 640px) { .toc { columns: 1; } }
+  .toc .soon { color: var(--muted); }
+  .circuit { width: 100%; height: auto; display: block; margin: 8px 0; }
+  .circuit text { fill: var(--text); font: 13px system-ui, sans-serif; }
+  .circuit .dim { opacity: .45; }
+  .circuit .mark text { fill: var(--muted); font-size: 12px; }
+  h3.stage { font-size: 18px; margin: 40px 0 6px; }
+  h3.stage .num { font-size: 15px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
+  .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
+  .tcard h4 { margin: 0 0 6px; font-size: 15px; }
+  .tcard .mini { background: var(--soft); border-radius: 10px; padding: 10px; margin-top: 10px; font-size: 14px; }
+  .pbar { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 13px; margin: 3px 0; }
+  .pbar .track { flex: 1; height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+  .pbar .fill { height: 100%; background: var(--good); transition: width .35s; }
+  .pbar .fill.amp { background: var(--accent); }
+  .strip { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin-top: 8px; }
+  .strip div { font-family: var(--mono); font-size: 10.5px; text-align: center; background: var(--surface); border-radius: 3px; padding: 2px 0; }
+  .strip div.on { background: var(--accent); color: #fff; }
+  .callout { border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); padding: 10px 14px;
+             border-radius: 0 10px 10px 0; margin: 14px 0; font-size: 15px; }
+  .callout b { color: var(--bad); }
+  .qrow { display: flex; gap: 4px; align-items: center; margin: 6px 0; font-family: var(--mono); font-size: 13px; flex-wrap: wrap; }
+  .qrow .q { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); text-align: center; line-height: 26px; background: var(--surface); }
+  .qrow .q.one { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .qrow .lbl { width: 230px; color: var(--muted); font-family: system-ui, sans-serif; font-size: 13px; }
+  .joint svg { width: 100%; max-width: 340px; height: auto; display: block; }
+  .joint svg text { fill: var(--muted); font: 10px system-ui, sans-serif; }
   .coming { color: var(--muted); }
   .coming li { margin: 2px 0; }
 </style>
@@ -646,10 +681,143 @@
 </section>
 
 <!-- ====================================================================== -->
+<section id="inside">
+<h2><span class="num">5</span>Inside the quantum black box</h2>
+
+<p>
+  We now open the quantum black box. The plan is to follow one quantum state through the circuit, one stage at a time, and see how
+  the period r ends up written into a single measured number y. Each stage adds one piece to the circuit below.
+</p>
+
+<svg class="circuit" id="circ-0" viewBox="0 0 680 190" role="img" aria-label="The full period-finding circuit"></svg>
+
+<div class="s5-pick">
+  <label>Running example <select id="s5-ex">
+    <option value="15,7">N = 15, a = 7 (period 4)</option>
+    <option value="21,2">N = 21, a = 2 (period 6)</option>
+  </select></label>
+  <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="s5-real"> use the real number of counting qubits (m = 2 × bits of N)</label>
+  <div class="now" id="s5-now"></div>
+</div>
+
+<p class="muted" style="font-size:15px;margin:0">In this section:</p>
+<ol class="toc" start="0">
+  <li><a href="#s5-0">Toolbox: the four ideas we need</a></li>
+  <li><a href="#s5-1">The registers and the starting state</a></li>
+  <li class="soon">Hadamards: every k at once</li>
+  <li class="soon">Controlled-U<sup>k</sup>: computing a<sup>k</sup> mod N</li>
+  <li class="soon">Measuring the bottom register (optional)</li>
+  <li class="soon">The inverse quantum Fourier transform</li>
+  <li class="soon">Measuring the top register: y</li>
+  <li class="soon">Advanced: the whiteboard's route (phase estimation)</li>
+</ol>
+
+<!-- ---------------- 5.0 toolbox ---------------- -->
+<h3 class="stage" id="s5-0"><span class="num">5.0</span>Toolbox: the four ideas we need</h3>
+<p>Only four ideas are needed to follow the circuit. Each is short, but each is a common place to trip.</p>
+
+<div class="cards">
+  <div class="tcard">
+    <h4>1. A qubit is a vector of length 1</h4>
+    A <span class="term" data-term="qubit">qubit</span> has two <span class="term" data-term="basisState">basis states</span>,
+    |0⟩ = (1, 0)<sup>T</sup> and |1⟩ = (0, 1)<sup>T</sup>. In general it is a mix α|0⟩ + β|1⟩, with
+    <span class="term" data-term="amplitude">amplitudes</span> α and β such that |α|² + |β|² = 1.
+    <div class="mini">
+      <label style="font-size:13px;color:var(--muted)">Mix: <input type="range" id="t1-th" min="0" max="90" value="45" style="width:60%"></label>
+      <div class="mono" id="t1-state" style="margin:4px 0"></div>
+      <div class="pbar">P(0)<div class="track"><div class="fill" id="t1-p0"></div></div><span id="t1-p0v"></span></div>
+      <div class="pbar">P(1)<div class="track"><div class="fill" id="t1-p1"></div></div><span id="t1-p1v"></span></div>
+      <button type="button" id="t1-meas" style="margin-top:6px;font-size:13px">Measure 100 times</button> <span class="mono" id="t1-out"></span>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <h4>2. A register holds a number in binary</h4>
+    A <span class="term" data-term="register">register</span> is a group of qubits read together as one number. With m qubits there are
+    2<sup>m</sup> basis states |0⟩, |1⟩, …, |2<sup>m</sup> − 1⟩. Each is a vector with a single 1, at the position of the number.
+    <div class="mini">
+      <label style="font-size:13px;color:var(--muted)">Number held by a 4-qubit register: <select id="t2-n"></select></label>
+      <div class="mono" id="t2-txt" style="margin-top:6px"></div>
+      <div class="strip" id="t2-strip"></div>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <h4>3. Probability = |amplitude|², and signs still matter</h4>
+    Measuring gives one basis state at random, with probability |amplitude|², and the state becomes that basis state.
+    Amplitudes can be negative (or complex): the sign is invisible to a measurement, but it changes what later steps do.
+    <div class="mini">
+      State (|0⟩ <select id="t3-sign"><option value="1">+</option><option value="-1">−</option></select> |1⟩) / √2
+      <div class="pbar">P(0)<div class="track"><div class="fill" style="width:50%"></div></div>0.50</div>
+      <div class="pbar">P(1)<div class="track"><div class="fill" style="width:50%"></div></div>0.50</div>
+      <div style="margin-top:6px">After a Hadamard gate:</div>
+      <div class="pbar">P(0)<div class="track"><div class="fill" id="t3-a0"></div></div><span id="t3-a0v"></span></div>
+      <div class="pbar">P(1)<div class="track"><div class="fill" id="t3-a1"></div></div><span id="t3-a1v"></span></div>
+      <div class="note" style="margin-top:4px">Same probabilities before, opposite results after: that is interference.</div>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <h4>4. Every operation is a unitary matrix</h4>
+    A quantum operation multiplies the state vector by a <span class="term" data-term="unitary">unitary</span> matrix U (U<sup>†</sup>U = I).
+    That keeps the total probability at 1 and makes every step reversible. Because it is a matrix, it is
+    <b>linear</b>: on a mix of states it acts on each part separately.
+    <div class="mini mono" style="font-size:13px">
+      H = (1/√2) [[1, 1], [1, −1]] &nbsp; (the Hadamard gate)<br>
+      H|0⟩ = (|0⟩ + |1⟩)/√2, &nbsp;H|1⟩ = (|0⟩ − |1⟩)/√2
+    </div>
+  </div>
+</div>
+
+<!-- ---------------- 5.1 registers ---------------- -->
+<h3 class="stage" id="s5-1"><span class="num">5.1</span>The registers and the starting state</h3>
+<svg class="circuit" id="circ-1" viewBox="0 0 680 190" role="img" aria-label="The circuit so far: the two registers"></svg>
+
+<p>
+  The circuit uses two registers. The <b>top register</b> has m <span class="term" data-term="countingQubits">counting qubits</span> and will
+  hold the exponent k. The <b>bottom register</b> has L qubits, enough to write any number below N, and will hold a<sup>k</sup> mod N.
+</p>
+<p>
+  They start in the simplest possible state: the top register holds 0, the bottom register holds 1. Nothing quantum has happened yet:
+  this is like setting two variables, <code>k = 0</code> and <code>b = 1</code>.
+</p>
+
+<div class="lab" id="s51-lab">
+  <h3>The starting state |0⟩|1⟩</h3>
+  <div class="qrow" id="s51-top"></div>
+  <div class="qrow" id="s51-bot"></div>
+  <div class="joint" style="margin-top:12px">
+    <div class="panel-title" id="s51-jt"></div>
+    <svg id="s51-grid" role="img" aria-label="Amplitude of every combination of the two registers"></svg>
+    <div class="hoverline" id="s51-info"></div>
+  </div>
+  <details>
+    <summary>The math</summary>
+    <div class="body">
+      <p>The two registers together form one system of m + L qubits. Its state is the
+         <span class="term" data-term="tensor">tensor product</span> of the two register states:</p>
+      <div class="formula">|0⟩<sub>m</sub> ⊗ |1⟩<sub>L</sub> = |0…0⟩ ⊗ |0…01⟩</div>
+      <p>As a vector it has 2<sup>m+L</sup> entries, one for each pair (k, b), and exactly one of them is 1: the entry for k = 0, b = 1.
+         The grid above draws those entries, with one row per value of the top register and one column per value of the bottom register.</p>
+    </div>
+  </details>
+  <details>
+    <summary>The code (eve/shor.py)</summary>
+    <div class="body">
+      <div class="formula">m = 2 * n.bit_length()               # counting qubits (top register)<br>f = np.ones(1, dtype=np.int64)        # k = 0: a^0 = 1, the |1&gt; we start from</div>
+      <p>The simulation never stores the full grid: it only keeps what the later stages need.</p>
+    </div>
+  </details>
+</div>
+
+<div class="callout"><b>Common trip:</b> "|0⟩" is not the zero vector. It is the basis state for the number 0: a vector with a 1 in position 0
+  and 0 everywhere else. A vector of all zeros has length 0 and is not a quantum state at all.</div>
+</section>
+
+<!-- ====================================================================== -->
 <section id="coming">
-<h2><span class="num">5–7</span>Coming next</h2>
-<ol class="coming" start="5">
-  <li>Inside the quantum black box, stage by stage</li>
+<h2><span class="num">6–7</span>Coming next</h2>
+<ol class="coming" start="6">
   <li>Putting it together</li>
   <li>Reality check, and Eve breaking our own chat</li>
 </ol>
@@ -1293,6 +1461,132 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   document.addEventListener("lessonkey", updateGrowth);
   $("g-info").textContent = "Hover the \"record\" marker.";
   updateGrowth();
+})();
+
+/* ---------- section 5: inside the quantum black box ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+
+  // ---- shared running example for every stage of section 5 ----
+  const S5 = window.S5 = {
+    N: 15, a: 7, real: false,
+    get L() { return this.N.toString(2).length; },
+    get m() { return this.real ? 2 * this.L : (this.N === 15 ? 4 : 6); },
+  };
+  function readPick() {
+    const [N, a] = $("s5-ex").value.split(",").map(Number);
+    S5.N = N; S5.a = a; S5.real = $("s5-real").checked;
+    $("s5-now").innerHTML = `m = ${S5.m} counting qubits (2<sup>m</sup> = ${2 ** S5.m} values of k), L = ${S5.L} qubits for numbers below ${S5.N}`;
+    document.dispatchEvent(new Event("s5change"));
+  }
+  $("s5-ex").addEventListener("change", readPick);
+  $("s5-real").addEventListener("change", readPick);
+
+  // ---- the circuit, drawn up to a given stage (0 = the full overview) ----
+  // stage elements: 1 registers, 2 H, 3 controlled-U^k, 4 bottom measurement, 5 F-dagger, 6 top measurement
+  const XS = { 1: 112, 2: 190, 3: 300, 4: 404, 5: 500, 6: 600 };
+  function drawCircuit(svg, stage) {
+    const full = stage === 0, upto = full ? 6 : stage, T = 70, B = 140;
+    const cls = k => full ? "" : (k === stage ? "" : "dim");
+    const col = k => (!full && k === stage) ? "var(--accent)" : "var(--text)";
+    const end = full ? 650 : XS[upto] + 50;
+    let h = "";
+    // stage markers
+    for (let k = 1; k <= upto; k++) h += `<g class="mark ${cls(k)}"><circle cx="${XS[k]}" cy="20" r="10" fill="none" stroke="${col(k)}"/>` +
+      `<text x="${XS[k]}" y="24" text-anchor="middle" style="fill:${col(k)}">${k}</text></g>`;
+    // wires + labels
+    h += `<g class="${cls(1)}"><text x="18" y="${T + 5}">|0⟩</text><text x="18" y="${B + 5}">|1⟩</text>` +
+         `<line x1="48" y1="${T}" x2="${upto >= 6 ? XS[6] - 20 : end}" y2="${T}" stroke="${col(1)}" stroke-width="1.5"/>` +
+         `<line x1="48" y1="${B}" x2="${end}" y2="${B}" stroke="${col(1)}" stroke-width="1.5"/>` +
+         `<line x1="70" y1="${T + 8}" x2="80" y2="${T - 8}" stroke="${col(1)}"/><text x="84" y="${T - 10}" style="font-size:12px">m</text>` +
+         `<line x1="70" y1="${B + 8}" x2="80" y2="${B - 8}" stroke="${col(1)}"/><text x="84" y="${B - 10}" style="font-size:12px">L</text></g>`;
+    if (upto >= 2) h += `<g class="${cls(2)}"><rect x="${XS[2] - 22}" y="${T - 18}" width="44" height="36" rx="5" fill="var(--surface)" stroke="${col(2)}" stroke-width="1.5"/>` +
+                        `<text x="${XS[2]}" y="${T + 5}" text-anchor="middle">H<tspan dy="-6" style="font-size:9px">⊗m</tspan></text></g>`;
+    if (upto >= 3) h += `<g class="${cls(3)}"><circle cx="${XS[3]}" cy="${T}" r="5" fill="${col(3)}"/><line x1="${XS[3]}" y1="${T}" x2="${XS[3]}" y2="${B - 18}" stroke="${col(3)}" stroke-width="1.5"/>` +
+                        `<rect x="${XS[3] - 30}" y="${B - 18}" width="60" height="36" rx="5" fill="var(--surface)" stroke="${col(3)}" stroke-width="1.5"/>` +
+                        `<text x="${XS[3]}" y="${B + 5}" text-anchor="middle">U<tspan dy="-6" style="font-size:9px">k</tspan></text></g>`;
+    if (upto >= 4) h += `<g class="${cls(4)}"><rect x="${XS[4] - 20}" y="${B - 16}" width="40" height="32" rx="5" fill="var(--surface)" stroke="${col(4)}" stroke-width="1.5" stroke-dasharray="4 3"/>` +
+                        `<path d="M${XS[4] - 11} ${B + 7} a11 11 0 0 1 22 0" fill="none" stroke="${col(4)}"/><line x1="${XS[4]}" y1="${B + 7}" x2="${XS[4] + 9}" y2="${B - 7}" stroke="${col(4)}"/>` +
+                        (full ? "" : `<text x="${XS[4]}" y="${B + 32}" text-anchor="middle" style="font-size:11px;fill:var(--muted)">optional</text>`) + `</g>`;
+    if (upto >= 5) h += `<g class="${cls(5)}"><rect x="${XS[5] - 24}" y="${T - 18}" width="48" height="36" rx="5" fill="var(--surface)" stroke="${col(5)}" stroke-width="1.5"/>` +
+                        `<text x="${XS[5]}" y="${T + 5}" text-anchor="middle">F<tspan dy="-6" style="font-size:9px">†</tspan></text></g>`;
+    if (upto >= 6) h += `<g class="${cls(6)}"><rect x="${XS[6] - 20}" y="${T - 16}" width="40" height="32" rx="5" fill="var(--surface)" stroke="${col(6)}" stroke-width="1.5"/>` +
+                        `<path d="M${XS[6] - 11} ${T + 7} a11 11 0 0 1 22 0" fill="none" stroke="${col(6)}"/><line x1="${XS[6]}" y1="${T + 7}" x2="${XS[6] + 9}" y2="${T - 7}" stroke="${col(6)}"/>` +
+                        `<text x="${XS[6] + 28}" y="${T + 5}" style="fill:${col(6)}">→ y</text></g>`;
+    if (full) {
+      const names = { 1: "registers", 2: "Hadamards", 3: "compute a^k", 4: "measure (optional)", 5: "inverse QFT", 6: "measure: y" };
+      for (let k = 1; k <= 6; k++) h += `<text x="${XS[k]}" y="182" text-anchor="middle" style="font-size:11px;fill:var(--muted)">${names[k]}</text>`;
+    }
+    svg.innerHTML = h;
+  }
+  drawCircuit($("circ-0"), 0);
+  drawCircuit($("circ-1"), 1);
+
+  // ---- 5.0 toolbox ----
+  function t1() {
+    const th = +$("t1-th").value * Math.PI / 180, al = Math.cos(th), be = Math.sin(th);
+    $("t1-state").textContent = `${al.toFixed(2)} |0⟩ + ${be.toFixed(2)} |1⟩`;
+    $("t1-p0").style.width = al * al * 100 + "%"; $("t1-p1").style.width = be * be * 100 + "%";
+    $("t1-p0v").textContent = (al * al).toFixed(2); $("t1-p1v").textContent = (be * be).toFixed(2);
+    $("t1-out").textContent = "";
+  }
+  $("t1-th").addEventListener("input", t1);
+  $("t1-meas").addEventListener("click", () => {
+    const th = +$("t1-th").value * Math.PI / 180, p0 = Math.cos(th) ** 2; let z = 0;
+    for (let i = 0; i < 100; i++) if (Math.random() < p0) z++;
+    $("t1-out").textContent = `got 0: ${z} times, 1: ${100 - z} times`;
+  });
+  t1();
+
+  $("t2-n").innerHTML = [...Array(16).keys()].map(i => `<option>${i}</option>`).join("");
+  $("t2-n").value = 5;
+  function t2() {
+    const v = +$("t2-n").value, b = v.toString(2).padStart(4, "0");
+    $("t2-txt").innerHTML = `|${v}⟩ = |${b}⟩ = ${[...b].map(c => `|${c}⟩`).join(" ⊗ ")}`;
+    $("t2-strip").innerHTML = [...Array(16).keys()].map(i => `<div class="${i === v ? "on" : ""}" title="position ${i}">${i === v ? 1 : 0}</div>`).join("");
+  }
+  $("t2-n").addEventListener("change", t2); t2();
+
+  function t3() {
+    const sg = +$("t3-sign").value, p0 = sg > 0 ? 1 : 0;
+    $("t3-a0").style.width = p0 * 100 + "%"; $("t3-a1").style.width = (1 - p0) * 100 + "%";
+    $("t3-a0v").textContent = p0.toFixed(2); $("t3-a1v").textContent = (1 - p0).toFixed(2);
+  }
+  $("t3-sign").addEventListener("change", t3); t3();
+
+  // ---- 5.1 the registers ----
+  // joint-state grid: one row per value k of the top register, one column per value b of the bottom register
+  function drawJoint(svg, cells, info) {
+    const R = 2 ** S5.m, C = 2 ** S5.L, W = 420, cw = W / C, ch = Math.max(Math.min(cw, 300 / R), 300 / R), H = R * ch;
+    svg.setAttribute("viewBox", `0 0 ${W + 40} ${H + 34}`);
+    let h = `<rect x="30" y="4" width="${W}" height="${H}" fill="var(--soft)" stroke="var(--border)"/>`;
+    if (C <= 32 && R <= 64) {
+      for (let c = 1; c < C; c++) h += `<line x1="${30 + c * cw}" y1="4" x2="${30 + c * cw}" y2="${4 + H}" stroke="var(--border)" stroke-width=".5"/>`;
+      for (let r = 1; r < R; r++) h += `<line x1="30" y1="${4 + r * ch}" x2="${30 + W}" y2="${4 + r * ch}" stroke="var(--border)" stroke-width=".5"/>`;
+    }
+    const mx = Math.max(...cells.map(c => Math.abs(c.amp)), 1e-9);
+    for (const c of cells) h += `<rect class="pt" data-k="${c.k}" data-b="${c.b}" data-a="${c.amp}" x="${30 + c.b * cw}" y="${4 + c.k * ch}" width="${Math.max(cw, 2)}" height="${Math.max(ch, 2)}" fill="var(--accent)" opacity="${0.25 + 0.75 * Math.abs(c.amp) / mx}"/>`;
+    h += `<text x="30" y="${H + 18}">b = 0</text><text x="${30 + W}" y="${H + 18}" text-anchor="end">b = ${C - 1}  (bottom register)</text>`;
+    h += `<text x="26" y="14" text-anchor="end">k=0</text><text x="26" y="${H}" text-anchor="end">${R - 1}</text>`;
+    svg.innerHTML = h;
+    svg.querySelectorAll(".pt").forEach(el => el.addEventListener("mouseenter", () => {
+      info.innerHTML = `|k = ${el.dataset.k}⟩ |b = ${el.dataset.b}⟩ has amplitude <b>${(+el.dataset.a).toFixed(3)}</b>` +
+                       ` (probability ${(el.dataset.a ** 2).toFixed(3)})`;
+    }));
+    info.textContent = "Hover a coloured cell. Every other cell has amplitude 0.";
+  }
+  function s51() {
+    const m = S5.m, L = S5.L, top = "0".repeat(m), bot = (1).toString(2).padStart(L, "0");
+    const row = (lbl, bits) => `<span class="lbl">${lbl}</span>` + [...bits].map(c => `<span class="q ${c === "1" ? "one" : ""}">${c}</span>`).join("");
+    $("s51-top").innerHTML = row(`top register (${m} qubits): k = 0`, top);
+    $("s51-bot").innerHTML = row(`bottom register (${L} qubits): b = 1`, bot);
+    $("s51-jt").innerHTML = `The whole system: ${m} + ${L} = ${m + L} qubits, so 2<sup>${m + L}</sup> = ${(2 ** (m + L)).toLocaleString("en-US")} basis states ` +
+                            `(${2 ** m} rows × ${2 ** L} columns). Only one has a non-zero amplitude:`;
+    drawJoint($("s51-grid"), [{ k: 0, b: 1, amp: 1 }], $("s51-info"));
+  }
+  S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
+  document.addEventListener("s5change", s51);
+  readPick();
 })();
 </script>
 </body>

@@ -128,6 +128,48 @@ window.GLOSSARY = {
           "(\"sub-exponential\"). It was used for all recent factoring records, including RSA-250 (829 bits, 2020) " +
           "and RSA-896 (896 bits, 2026). For 2048-bit keys it is still far out of reach.",
   },
+  qubit: {
+    title: "Qubit",
+    short: "The quantum version of a bit: a unit vector α|0⟩ + β|1⟩ with |α|² + |β|² = 1.",
+    long: "|0⟩ = (1, 0)ᵀ and |1⟩ = (0, 1)ᵀ are its two basis states. Measuring it gives 0 with probability |α|² " +
+          "and 1 with probability |β|², and afterwards the qubit is in the state that was measured. Physically it " +
+          "can be a tiny superconducting circuit, a trapped ion, a photon, and so on.",
+  },
+  basisState: {
+    title: "Basis state",
+    short: "A state with a single 1 in its vector: |0⟩ = (1, 0)ᵀ, |1⟩ = (0, 1)ᵀ, or |k⟩ for a register.",
+    long: "For a register of m qubits, |k⟩ is the vector of length 2^m with a 1 in position k (counting from 0) " +
+          "and 0 elsewhere. These are the states a measurement can return. Every other state is a mix " +
+          "(a linear combination) of them.",
+  },
+  amplitude: {
+    title: "Amplitude",
+    short: "The number in front of a basis state. Its size squared is the probability: P = |amplitude|².",
+    long: "Amplitudes can be negative or complex, unlike probabilities. Two states can have the same probabilities " +
+          "but different signs, and then behave differently in later steps: amplitudes can add up or cancel " +
+          "(interference). That is what quantum algorithms exploit.",
+  },
+  register: {
+    title: "Register",
+    short: "A group of qubits read together as one number, written in binary.",
+    long: "A 4-qubit register in the state |0101⟩ holds 5. It can also hold a mix of numbers, such as " +
+          "(|3⟩ + |5⟩)/√2. \"Register\" is a naming convention: physically the machine is a row of qubits, and we " +
+          "decide which ones form which register.",
+  },
+  unitary: {
+    title: "Unitary matrix",
+    short: "A matrix U with U†U = I (U† is the conjugate transpose). Every quantum operation is one.",
+    long: "Unitary matrices preserve the length of vectors, so total probability stays 1, and they are always " +
+          "reversible (U⁻¹ = U†). A permutation matrix (exactly one 1 in every row and column) is unitary: that is " +
+          "why \"multiply by a mod N\" is a valid quantum operation when a and N are coprime.",
+  },
+  tensor: {
+    title: "Tensor product (⊗)",
+    short: "How the states of separate parts combine into the state of the whole system.",
+    long: "For two qubits, (α|0⟩ + β|1⟩) ⊗ (γ|0⟩ + δ|1⟩) = αγ|00⟩ + αδ|01⟩ + βγ|10⟩ + βδ|11⟩. A system of m + L " +
+          "qubits has 2^(m+L) basis states, one for every combination. States that can't be written as a product " +
+          "of parts are called entangled.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
