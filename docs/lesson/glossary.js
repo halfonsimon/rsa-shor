@@ -75,6 +75,33 @@ window.GLOSSARY = {
           "n divides the product, but (if the checks pass) neither bracket alone, so each of n's two primes " +
           "must sit in a different bracket.",
   },
+  blackBox: {
+    title: "Black box",
+    short: "A step we use by its inputs and outputs only, without looking inside yet.",
+    long: "For the quantum part of Shor's algorithm, it is enough at first to know its contract: given a and n, " +
+          "it returns one number y with y / 2^m close to s / r. Section 5 opens the box and explains how.",
+  },
+  countingQubits: {
+    title: "Counting qubits (m)",
+    short: "The qubits whose measurement gives y. With m of them, y can take 2^m values (0 to 2^m − 1).",
+    long: "Shor's algorithm uses m = 2 × (number of bits of n). That makes 2^m at least n², which is fine-grained " +
+          "enough for the classical step to recover s / r exactly from y / 2^m. For n = 15 (4 bits), m = 8 and y " +
+          "ranges over 256 values.",
+  },
+  probabilistic: {
+    title: "Random (probabilistic) output",
+    short: "Measuring a quantum state gives one outcome at random, with fixed probabilities.",
+    long: "Running the box twice with the same a and n can give different values of y. The probabilities are " +
+          "concentrated on the useful values (near multiples of 2^m / r), so most runs give a y that reveals r, " +
+          "and a useless run is simply repeated.",
+  },
+  contFrac: {
+    title: "Continued fractions",
+    short: "A fast method to find the simple fraction closest to a given number, e.g. 0.7495 → 3/4.",
+    long: "Write x = a0 + 1/(a1 + 1/(a2 + …)) and cut it off at each level: each cut gives a fraction (a convergent) " +
+          "that is the best approximation with that size of denominator. Classic part 2 keeps the last convergent " +
+          "whose denominator is smaller than n; that denominator is r, or a divisor of r.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",

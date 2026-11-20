@@ -114,6 +114,48 @@
   .banner.lucky { background: var(--accent-soft); }
   .steps2 { max-width: 560px; margin-top: 14px; }
   .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
+
+  /* section 3: factory line */
+  .line { position: relative; display: grid; grid-template-columns: auto 26px minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr) 26px auto;
+          align-items: center; margin: 14px 0 0; }
+  @media (max-width: 760px) { .line { grid-template-columns: 1fr; gap: 8px; } .line .arrow, .line .ret { display: none; } }
+  .endpt { font-family: var(--mono); font-size: 14px; background: var(--soft); border-radius: 999px;
+           padding: 6px 12px; white-space: nowrap; text-align: center; min-width: 74px; transition: background .3s; }
+  .endpt.done { background: color-mix(in srgb, var(--good) 18%, transparent); }
+  .arrow { text-align: center; color: var(--muted); font-size: 18px; }
+  .station { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+             min-height: 118px; cursor: default; transition: border-color .2s, box-shadow .2s; }
+  .station:hover, .station.hovered { border-color: var(--accent); }
+  .station .st-title { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+  .station .st-sub { color: var(--muted); font-size: 12.5px; }
+  .station .io { font-family: var(--mono); font-size: 12.5px; margin-top: 6px; line-height: 1.55; overflow-wrap: anywhere; }
+  .station .io span { color: var(--muted); }
+  .station.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .station.box { background: #26262a; border-color: #26262a; color: #f1f0ec; }
+  .station.box .st-sub, .station.box .io span { color: #b9b7b0; }
+  .station.box:hover, .station.box.hovered, .station.box.active { border-color: var(--accent); }
+  .ret { grid-column: 3 / 8; height: 30px; margin: 6px 12% 0; border: 1.5px dashed var(--muted); border-top: none;
+         border-radius: 0 0 14px 14px; position: relative; opacity: .7; }
+  .ret span { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); background: var(--surface);
+              padding: 0 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .token { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
+           font: 600 12px/30px system-ui, sans-serif; text-align: center; z-index: 3; pointer-events: none;
+           transition: left .55s ease, top .55s ease, background .3s; opacity: 0; }
+  .token.show { opacity: 1; }
+  .token.fail { background: var(--bad); } .token.ok { background: var(--good); }
+  .detail { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .32s ease, opacity .25s ease; margin-top: 18px; }
+  .detail.open { grid-template-rows: 1fr; opacity: 1; }
+  .detail > div { overflow: hidden; }
+  .dpanel { display: none; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+  .dpanel.show { display: block; }
+  .dpanel h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .detail-hint { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .hist { width: 100%; max-width: 520px; height: auto; display: block; margin: 8px 0 2px; }
+  .hist text { fill: var(--muted); font: 7px system-ui, sans-serif; }
+  .runlog { font-family: var(--mono); font-size: 12.5px; max-height: 190px; overflow: auto; background: var(--soft);
+            border-radius: 10px; padding: 8px 12px; margin-top: 14px; line-height: 1.7; }
+  .runlog:empty { display: none; }
+  .runlog .ok { color: var(--good); } .runlog .no { color: var(--bad); }
   .coming { color: var(--muted); }
   .coming li { margin: 2px 0; }
 </style>
@@ -433,10 +475,96 @@
 </section>
 
 <!-- ====================================================================== -->
+<section id="factory">
+<h2><span class="num">3</span>The factory line</h2>
+
+<p>
+  Shor's algorithm packages the idea from section 2 into three stations. Two of them are ordinary computations.
+  The middle one is the quantum part, which for now we treat as a <span class="term" data-term="blackBox">black box</span>:
+  we only describe what goes in and what comes out.
+</p>
+<p>
+  One thing to keep in mind: the box does not hand back r. It returns a single random number y, and Classic part 2
+  has to recover r from it. Sometimes that fails, or the chosen a turns out to be unusable, and the line starts again with a new a.
+</p>
+
+<div class="lab" id="factory-lab">
+  <h3>Try it: send numbers down the line</h3>
+  <p class="lab-hint">Press Run to send one attempt through. Hover over a station to see what it does and the numbers from the last run.</p>
+  <div class="controls">
+    <label>Number to factor n <select id="n3"></select></label>
+    <button id="run1" type="button">Run once</button>
+    <button id="runall" type="button">Run until factored</button>
+    <button id="reset3" type="button">Clear</button>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="lucky3"> allow lucky picks</label>
+  </div>
+  <p class="lab-hint" style="margin:0 0 4px">For small n, many values of a share a factor with n (for n = 15, half of them), so lucky picks would hide the box. They're off by default; for real keys they almost never happen.</p>
+
+  <div class="line" id="line">
+    <div class="endpt" id="ep-in">n = 15</div>
+    <div class="arrow">→</div>
+    <div class="station" id="st1" data-panel="dp1" tabindex="0">
+      <div class="st-title">Classic part 1</div><div class="st-sub">choose a</div>
+      <div class="io"><span>in:</span> <b id="io1-in">n</b><br><span>out:</span> <b id="io1-out">–</b></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="station box" id="st2" data-panel="dp2" tabindex="0">
+      <div class="st-title">Quantum black box</div><div class="st-sub">measure once</div>
+      <div class="io"><span>in:</span> <b id="io2-in">a, n</b><br><span>out:</span> <b id="io2-out">–</b></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="station" id="st3" data-panel="dp3" tabindex="0">
+      <div class="st-title">Classic part 2</div><div class="st-sub">y → r → p, q</div>
+      <div class="io"><span>in:</span> <b id="io3-in">y</b><br><span>out:</span> <b id="io3-out">–</b></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="endpt" id="ep-out">?</div>
+    <div class="ret" id="ret"><span>rejected: back to part 1 with a new a</span></div>
+    <div class="token" id="token"></div>
+  </div>
+
+  <div class="detail-hint" id="detail-hint">Hover over a station to see what it does.</div>
+  <div class="detail" id="detail"><div>
+    <div class="dpanel" id="dp1">
+      <h4>Classic part 1: choose a</h4>
+      Pick a random a between 2 and n − 2. If a shares a factor with n (gcd(a, n) &gt; 1), that factor is already one of the
+      primes and the line stops there. Otherwise, a and n go to the box.
+      <div class="calc" id="d1">No run yet.</div>
+    </div>
+    <div class="dpanel" id="dp2">
+      <h4>Quantum black box: measure once</h4>
+      <b>In:</b> a and n. <b>Out:</b> one whole number y between 0 and 2<sup>m</sup> − 1, where m is the number of
+      <span class="term" data-term="countingQubits">counting qubits</span> (<span id="d2-m"></span>).
+      y is <span class="term" data-term="probabilistic">random</span>, but it almost always lands near a multiple of 2<sup>m</sup>/r,
+      so y / 2<sup>m</sup> ≈ s / r for some unknown s. That single number is all part 2 receives.
+      <svg class="hist" id="hist" viewBox="0 0 300 92" role="img" aria-label="Probability of each output y"></svg>
+      <div class="calc" id="d2">No run yet.</div>
+      <span class="note">The bars are the true probabilities of each y for the last a (the measured y in red). How the box produces them is section 5.</span>
+    </div>
+    <div class="dpanel" id="dp3">
+      <h4>Classic part 2: from y to the factors</h4>
+      1. Find the fraction s / r closest to y / 2<sup>m</sup> with a denominator smaller than n
+      (<span class="term" data-term="contFrac">continued fractions</span>), and check that a<sup>r</sup> ≡ 1 (mod n).<br>
+      2. Section 2's checks: r even, and x = a<sup>r/2</sup> mod n not equal to −1.<br>
+      3. gcd(x − 1, n) and gcd(x + 1, n) give the primes.
+      <div class="calc" id="d3">No run yet.</div>
+    </div>
+  </div></div>
+
+  <div class="runlog" id="runlog"></div>
+</div>
+
+<p>
+  Every run either ends with the factors or loops back. For n of the form p × q, at least half of all choices of a
+  lead to the factors, so a few runs are usually enough. Note that only one station needs a quantum computer.
+  Everything else is fast on an ordinary one.
+</p>
+</section>
+
+<!-- ====================================================================== -->
 <section id="coming">
-<h2><span class="num">3–7</span>Coming next</h2>
-<ol class="coming" start="3">
-  <li>The factory line: Classic part 1 → quantum black box → Classic part 2</li>
+<h2><span class="num">4–7</span>Coming next</h2>
+<ol class="coming" start="4">
   <li>Why the box is needed</li>
   <li>Inside the box, stage by stage</li>
   <li>Putting it together</li>
@@ -754,6 +882,188 @@
   });
 
   nOptions(); aOptions(7); update();
+})();
+
+/* ---------- section 3: the factory line ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const modpow = (b, e, n) => { let r = 1; b %= n; while (e > 0) { if (e & 1) r = r * b % n; b = b * b % n; e = Math.floor(e / 2); } return r; };
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+  const NS = [15, 21, 33, 35, 39, 51, 55, 77, 91, 143];
+  const nSel = $("n3"), token = $("token"), line = $("line");
+  let busy = false, runNo = 0;
+
+  function nOptions() {
+    const keep = nSel.value, key = window.lessonKey;
+    let html = NS.map(n => `<option value="${n}">${n}</option>`).join("");
+    if (key) html += `<option value="key">my key (section 1): ${key.n}</option>`;
+    nSel.innerHTML = html;
+    nSel.value = [...nSel.options].some(o => o.value === keep) ? keep : "15";
+  }
+  const N = () => nSel.value === "key" ? window.lessonKey.n : +nSel.value;
+  const bits = n => n.toString(2).length;
+  function period(a, n) { let x = a % n, r = 1; while (x !== 1) { x = x * a % n; r++; } return r; }
+
+  // The box: P(y) after measuring the bottom register (offset k0). The page uses the true r to compute the
+  // probabilities quickly (closed form); a real quantum computer produces the same distribution without knowing r.
+  function boxProbs(r, M, k0) {
+    const A = Math.ceil((M - k0) / r), P = new Float64Array(M);
+    for (let y = 0; y < M; y++) {
+      const t = (r * y) % M;
+      if (t === 0) { P[y] = A / M; continue; }
+      const num = Math.sin(Math.PI * A * t / M), den = Math.sin(Math.PI * t / M);
+      P[y] = (num * num) / (den * den) / (A * M);
+    }
+    return P;
+  }
+  function sample(P) { let u = Math.random(), y = 0; for (; y < P.length - 1; y++) { u -= P[y]; if (u <= 0) break; } return y; }
+
+  function convergents(y, M) {            // continued-fraction convergents h/k of y/M
+    const out = []; let [h0, h1, k0, k1] = [0, 1, 1, 0], num = y, den = M;
+    while (den) { const q = Math.floor(num / den); [num, den] = [den, num - q * den];
+      [h0, h1] = [h1, q * h1 + h0]; [k0, k1] = [k1, q * k1 + k0]; out.push([h1, k1]); }
+    return out;
+  }
+
+  function drawHist(P, y, r, M) {
+    const B = Math.min(M, 128), bins = new Float64Array(B), per = M / B;
+    for (let i = 0; i < M; i++) bins[Math.floor(i / per)] += P[i];
+    const mx = Math.max(...bins), yb = Math.floor(y / per);
+    let h = "";
+    for (let b = 0; b < B; b++) {
+      const H = bins[b] / mx * 70, w = 300 / B;
+      if (H > 0.4) h += `<rect x="${b * w}" y="${78 - H}" width="${Math.max(w - 0.6, 0.8)}" height="${H}" fill="${b === yb ? "var(--bad)" : "var(--accent)"}"/>`;
+    }
+    h += `<line x1="0" y1="78" x2="300" y2="78" stroke="var(--border)"/><text x="0" y="90">y = 0</text>` +
+         `<text x="300" y="90" text-anchor="end">y = ${M - 1}</text>`;
+    $("hist").innerHTML = h;
+  }
+
+  // ---- token animation ----
+  function center(el) {
+    const L = line.getBoundingClientRect(), R = el.getBoundingClientRect();
+    return [R.left - L.left + R.width / 2 - 15, R.top - L.top + R.height / 2 - 15];
+  }
+  async function moveTo(el, label) {
+    const [x, y] = center(el); if (label !== undefined) token.textContent = label;
+    token.style.left = x + "px"; token.style.top = y + "px"; await sleep(600);
+  }
+  async function goBack() {
+    const L = line.getBoundingClientRect(), R = $("ret").getBoundingClientRect();
+    const yb = R.bottom - L.top - 15;
+    const [x3] = center($("st3")), [x1, y1] = center($("st1"));
+    if (getComputedStyle($("ret")).display === "none") { await moveTo($("st1")); return; }
+    token.style.top = yb + "px"; await sleep(450);
+    token.style.left = x1 + "px"; await sleep(600);
+    token.style.top = y1 + "px"; await sleep(450);
+  }
+  const activate = id => document.querySelectorAll(".station").forEach(s => s.classList.toggle("active", s.id === id));
+
+  function log(html) { const el = $("runlog"); el.insertAdjacentHTML("beforeend", html + "<br>"); el.scrollTop = el.scrollHeight; }
+
+  async function runOnce() {
+    const n = N(), m = 2 * bits(n), M = 2 ** m;
+    runNo++;
+    token.className = "token show"; await moveTo($("ep-in"), "n");
+
+    // Classic part 1
+    let a = 2 + Math.floor(Math.random() * (n - 3));
+    if (!$("lucky3").checked) while (gcd(a, n) > 1) a = 2 + Math.floor(Math.random() * (n - 3));
+    const g = gcd(a, n);
+    activate("st1"); await moveTo($("st1"), "a");
+    $("io1-out").textContent = `a = ${a}`;
+    if (g > 1) {
+      $("d1").innerHTML = `a = ${a}, gcd(${a}, ${n}) = <b>${g}</b> → lucky: ${n} = ${g} × ${n / g}`;
+      $("io2-out").textContent = "skipped"; $("io3-in").textContent = "–"; $("io3-out").textContent = "skipped";
+      $("d2").textContent = "Skipped: part 1 already found a factor."; $("d3").textContent = "Skipped: part 1 already found a factor."; $("hist").innerHTML = "";
+      token.classList.add("ok"); activate(null); await moveTo($("ep-out"), "✓");
+      $("ep-out").textContent = `${n} = ${g} × ${n / g}`; $("ep-out").classList.add("done"); token.classList.remove("show");
+      log(`run ${runNo}: a = ${a} shares a factor with n → <span class="ok">${n} = ${g} × ${n / g} (lucky)</span>`);
+      return true;
+    }
+    $("d1").innerHTML = `a = ${a}, gcd(${a}, ${n}) = 1 → send a = ${a} and n = ${n} to the box`;
+
+    // Quantum black box
+    activate("st2"); await moveTo($("st2"), "a"); $("io2-out").textContent = "…";
+    const r = period(a, n), k0 = Math.floor(Math.random() * M) % r, P = boxProbs(r, M, k0), y = sample(P);
+    await sleep(350);
+    $("io2-out").textContent = `y = ${y}`;
+    $("d2").innerHTML = `measured y = <b>${y}</b> out of ${M} possible values (probability ${(P[y] * 100).toFixed(1)}%)`;
+    drawHist(P, y, r, M);
+
+    // Classic part 2
+    activate("st3"); await moveTo($("st3"), "y"); $("io3-in").textContent = `y = ${y}`;
+    const reject = async (reason, detail) => {
+      $("io3-out").textContent = "✗ " + reason; $("d3").innerHTML = detail;
+      token.classList.add("fail"); activate(null); await goBack(); token.classList.remove("fail");
+      log(`run ${runNo}: a = ${a}, y = ${y} → <span class="no">${reason}</span>`);
+      return false;
+    };
+    if (y === 0) return reject("y = 0, no information", `y = 0 means s = 0: the fraction 0 / r says nothing about r. Measure again with a new run.`);
+    const conv = convergents(y, M), usable = conv.filter(([, k]) => k < n), [s, q] = usable[usable.length - 1];
+    let rr = null; for (let mult = 1; q * mult < n && mult <= 12; mult++) if (modpow(a, q * mult, n) === 1) { rr = q * mult; break; }
+    const cf = `y / 2<sup>m</sup> = ${y} / ${M} ≈ ${(y / M).toFixed(5)}<br>continued fractions: ${conv.slice(0, 6).map(([h, k]) => `${h}/${k}`).join(", ")}${conv.length > 6 ? ", …" : ""}<br>` +
+               `closest with denominator &lt; ${n}: <b>${s}/${q}</b>`;
+    if (rr === null) return reject("no valid r", `${cf}<br>no multiple of ${q} gives a<sup>r</sup> ≡ 1, so this y was not useful.`);
+    const cand = rr === q ? `r = ${q}` : `${q} fails, but ${rr / q} × ${q} = ${rr} works (s and r shared a factor)`;
+    if (rr % 2) return reject(`r = ${rr} is odd`, `${cf}<br>${cand}, check: ${a}<sup>${rr}</sup> ≡ 1<br>r is odd → this a can't be used.`);
+    const x = modpow(a, rr / 2, n);
+    if (x === n - 1) return reject(`a^(r/2) = −1`, `${cf}<br>${cand}<br>x = ${a}<sup>${rr / 2}</sup> mod ${n} = ${x} = −1 → this a can't be used.`);
+    const p1 = gcd(x - 1, n), p2 = gcd(x + 1, n);
+    $("io3-out").textContent = `r = ${rr} → ${p1} × ${p2}`;
+    $("d3").innerHTML = `${cf}<br>${cand}, check: ${a}<sup>${rr}</sup> ≡ 1 (mod ${n}) ✓<br>r even ✓, x = ${a}<sup>${rr / 2}</sup> mod ${n} = ${x} ≠ −1 ✓<br>` +
+                        `gcd(${x - 1}, ${n}) = <b>${p1}</b>, gcd(${x + 1}, ${n}) = <b>${p2}</b>`;
+    token.classList.add("ok"); activate(null); await moveTo($("ep-out"), "✓");
+    $("ep-out").textContent = `${n} = ${p1} × ${p2}`; $("ep-out").classList.add("done"); token.classList.remove("show");
+    log(`run ${runNo}: a = ${a}, y = ${y}, y/2^m ≈ ${s}/${q} → r = ${rr} → <span class="ok">${n} = ${p1} × ${p2}</span>`);
+    return true;
+  }
+
+  function reset() {
+    runNo = 0; $("runlog").innerHTML = ""; token.className = "token"; activate(null);
+    const n = N(), m = 2 * bits(n);
+    $("ep-in").textContent = `n = ${n}`; $("ep-out").textContent = "?"; $("ep-out").classList.remove("done");
+    $("io1-in").textContent = `n = ${n}`; $("io1-out").textContent = "–"; $("io2-out").textContent = "–";
+    $("io3-in").textContent = "y"; $("io3-out").textContent = "–";
+    ["d1", "d2", "d3"].forEach(id => $(id).textContent = "No run yet."); $("hist").innerHTML = "";
+    $("d2-m").innerHTML = `here n has ${bits(n)} bits, so m = ${m} and 2<sup>m</sup> = ${(2 ** m).toLocaleString("en-US")}`;
+  }
+
+  async function guard(fn) { if (busy) return; busy = true; ["run1", "runall", "reset3"].forEach(id => $(id).disabled = true);
+    try { await fn(); } finally { busy = false; ["run1", "runall", "reset3"].forEach(id => $(id).disabled = false); } }
+
+  $("run1").addEventListener("click", () => guard(async () => {
+    $("ep-out").textContent = "?"; $("ep-out").classList.remove("done"); await runOnce(); }));
+  $("runall").addEventListener("click", () => guard(async () => {
+    $("ep-out").textContent = "?"; $("ep-out").classList.remove("done");
+    for (let i = 0; i < 20; i++) { if (await runOnce()) break; await sleep(250); }
+  }));
+  $("reset3").addEventListener("click", () => guard(async () => reset()));
+  nSel.addEventListener("change", reset);
+  document.addEventListener("lessonkey", () => { const was = nSel.value; nOptions(); if (was === "key" && !busy) reset(); });
+
+
+  // ---- shared detail panel: opens for the hovered station, closes smoothly when the pointer leaves ----
+  (function () {
+    const detail = $("detail"), hint = $("detail-hint"), canHover = window.matchMedia("(hover: hover)").matches;
+    let timer = null, current = null;
+    const open = st => { clearTimeout(timer); current = st.id;
+      document.querySelectorAll(".dpanel").forEach(d => d.classList.toggle("show", d.id === st.dataset.panel));
+      document.querySelectorAll(".station").forEach(x => x.classList.toggle("hovered", x === st));
+      detail.classList.add("open"); hint.style.visibility = "hidden"; };
+    const close = () => { timer = setTimeout(() => { detail.classList.remove("open"); current = null;
+      document.querySelectorAll(".station").forEach(x => x.classList.remove("hovered")); hint.style.visibility = "visible"; }, 180); };
+    document.querySelectorAll(".station").forEach(st => {
+      if (canHover) { st.addEventListener("mouseenter", () => open(st)); st.addEventListener("mouseleave", close); }
+      st.addEventListener("focus", () => open(st)); st.addEventListener("blur", close);
+      st.addEventListener("click", () => { if (!canHover) (current === st.id ? close() : open(st)); });
+    });
+    detail.addEventListener("mouseenter", () => clearTimeout(timer));
+    detail.addEventListener("mouseleave", close);
+  })();
+
+  nOptions(); reset();
 })();
 </script>
 </body>
