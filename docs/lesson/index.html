@@ -579,17 +579,24 @@
 <script src="glossary.js"></script>
 <script>
 /* ---------- hover-expand rows: open on hover/focus/tap, close smoothly when the pointer leaves ---------- */
+// A definition tooltip opened from inside a panel keeps that panel open until the tooltip is closed too.
+window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.owner && el.contains(t.owner) && t.visible()); };
 (function () {
-  const canHover = window.matchMedia("(hover: hover)").matches;
+  const canHover = window.matchMedia("(hover: hover)").matches, tipEl = document.getElementById("tip");
   document.querySelectorAll(".hx").forEach(hx => {
     let timer = null;
     const open = () => { clearTimeout(timer); hx.classList.add("open"); };
-    const close = () => { timer = setTimeout(() => hx.classList.remove("open"), 120); };
+    const close = () => { clearTimeout(timer); timer = setTimeout(() => {
+      if (window.lessonTipHolds(hx)) return;          // its definition is still open: wait for it
+      hx.classList.remove("open"); }, 120); };
     if (canHover) { hx.addEventListener("mouseenter", open); hx.addEventListener("mouseleave", close); }
     hx.addEventListener("focusin", open);
-    hx.addEventListener("focusout", e => { if (!hx.contains(e.relatedTarget)) close(); });
+    hx.addEventListener("focusout", e => { if (!hx.contains(e.relatedTarget) && !tipEl.contains(e.relatedTarget)) close(); });
     hx.querySelector(".hx-head").addEventListener("click", () => {
       if (!canHover) hx.classList.toggle("open");          // touch screens: tap to open / close
+    });
+    document.addEventListener("lessontiphide", e => {      // the definition closed: close the panel too, unless still in use
+      if (e.detail && hx.contains(e.detail) && !hx.matches(":hover") && !hx.contains(document.activeElement)) close();
     });
   });
 })();
@@ -599,6 +606,12 @@
   const tip = document.getElementById("tip");
   const more = tip.querySelector("button");
   let current = null, hideTimer = null;
+  window.lessonTip = { get owner() { return current; }, visible: () => tip.classList.contains("show") };
+  function hideNow() {
+    const owner = current;
+    tip.classList.remove("show"); current = null;
+    document.dispatchEvent(new CustomEvent("lessontiphide", { detail: owner }));
+  }
 
   function show(el) {
     const g = (window.GLOSSARY || {})[el.dataset.term];
@@ -617,7 +630,7 @@
     tip.style.left = Math.max(12, left) + "px";
     tip.style.top = (window.scrollY + r.bottom + 8) + "px";
   }
-  function hideSoon() { hideTimer = setTimeout(() => { tip.classList.remove("show"); current = null; }, 200); }
+  function hideSoon() { clearTimeout(hideTimer); hideTimer = setTimeout(hideNow, 200); }
 
   document.querySelectorAll(".term").forEach(el => {
     el.tabIndex = 0;
@@ -635,7 +648,7 @@
     long.style.display = open ? "none" : "block";
     more.textContent = open ? "More" : "Less";
   });
-  document.addEventListener("click", e => { if (!tip.contains(e.target)) { tip.classList.remove("show"); current = null; } });
+  document.addEventListener("click", e => { if (!tip.contains(e.target) && current) hideNow(); });
 })();
 
 /* ---------- section 1: tiny RSA ---------- */
@@ -1052,7 +1065,9 @@
       document.querySelectorAll(".dpanel").forEach(d => d.classList.toggle("show", d.id === st.dataset.panel));
       document.querySelectorAll(".station").forEach(x => x.classList.toggle("hovered", x === st));
       detail.classList.add("open"); hint.style.visibility = "hidden"; };
-    const close = () => { timer = setTimeout(() => { detail.classList.remove("open"); current = null;
+    const close = () => { clearTimeout(timer); timer = setTimeout(() => {
+      if (window.lessonTipHolds(detail)) return;      // a definition opened from the panel is still showing
+      detail.classList.remove("open"); current = null;
       document.querySelectorAll(".station").forEach(x => x.classList.remove("hovered")); hint.style.visibility = "visible"; }, 180); };
     document.querySelectorAll(".station").forEach(st => {
       if (canHover) { st.addEventListener("mouseenter", () => open(st)); st.addEventListener("mouseleave", close); }
@@ -1061,6 +1076,10 @@
     });
     detail.addEventListener("mouseenter", () => clearTimeout(timer));
     detail.addEventListener("mouseleave", close);
+    document.addEventListener("lessontiphide", e => {
+      if (e.detail && detail.contains(e.detail) && !detail.matches(":hover") &&
+          ![...document.querySelectorAll(".station")].some(st => st.matches(":hover"))) close();
+    });
   })();
 
   nOptions(); reset();
