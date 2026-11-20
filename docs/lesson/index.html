@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shor's algorithm, piece by piece</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --soft: #f2f0ea; --text: #1f1e1c; --muted: #6b6963;
+    --border: #e2dfd6; --accent: #3b5bdb; --accent-soft: #e7ecfd; --good: #2f7d4f; --bad: #b3361f;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1b1a; --surface: #242423; --soft: #2d2d2b; --text: #ecebe6; --muted: #a3a19a;
+      --border: #3a3936; --accent: #8ea6ff; --accent-soft: #2a3150; --good: #7fcf9c; --bad: #ff9a85;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 17px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 48px 20px 96px; }
+  h1 { font-size: 30px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 22px; font-weight: 600; margin: 56px 0 8px; }
+  h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+  .subtitle { color: var(--muted); margin: 0 0 32px; }
+  .num { color: var(--muted); font-weight: 400; margin-right: 6px; }
+  code, .mono { font-family: var(--mono); font-size: 0.92em; white-space: nowrap; }
+
+  /* glossary terms + tooltip */
+  .term { border-bottom: 1px dotted var(--accent); cursor: help; }
+  .term:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  #tip { position: absolute; z-index: 10; max-width: 340px; background: var(--surface);
+         border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+         box-shadow: 0 6px 24px rgba(0,0,0,.12); font-size: 14px; line-height: 1.55; display: none; }
+  #tip .t { font-weight: 600; margin-bottom: 4px; }
+  #tip .long { display: none; margin-top: 8px; color: var(--muted); }
+  #tip button { margin-top: 8px; font-size: 13px; padding: 2px 10px; }
+
+  /* interactive blocks */
+  .lab { background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+         padding: 20px; margin: 24px 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 18px; }
+  .controls label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 4px; }
+  select, input[type=text], button { font: inherit; font-size: 15px; color: var(--text); background: var(--surface);
+         border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  input[type=text] { width: 70px; text-align: center; }
+  button { cursor: pointer; }
+  button:hover { background: var(--soft); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .card { background: var(--soft); border-radius: 10px; padding: 14px; font-size: 15px; }
+  .card .role { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .card .big { font-family: var(--mono); font-size: 20px; }
+  .secret { color: var(--bad); }
+  .ok { color: var(--good); }
+  .err { color: var(--bad); font-size: 14px; min-height: 20px; margin: 4px 0 0; }
+  .eve { margin-top: 12px; border: 1px dashed var(--border); background: transparent; }
+  details { margin: 16px 0; border-top: 1px solid var(--border); padding-top: 10px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 15px; }
+  details .body { padding: 6px 0 0; font-size: 15px; }
+  .formula { font-family: var(--mono); background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+  .coming { color: var(--muted); }
+  .coming li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Shor's algorithm, piece by piece</h1>
+<p class="subtitle">From breaking a tiny RSA key by hand to the quantum circuit that breaks it in general.</p>
+
+<!-- ====================================================================== -->
+<section id="rsa">
+<h2><span class="num">1</span>What is being broken: RSA</h2>
+
+<p>
+  RSA lets anyone lock a message with a <span class="term" data-term="publicKey">public key</span>,
+  while only the owner of the matching <span class="term" data-term="privateKey">private key</span> can unlock it.
+  The lock is built from two secret <span class="term" data-term="prime">primes</span> multiplied together, and its
+  safety rests on one assumption: given only their product, nobody can find the primes in a reasonable time.
+</p>
+
+<div class="lab" id="rsa-lab">
+  <h3>Try it: encrypt one letter with tiny primes</h3>
+  <div class="controls">
+    <label>Secret prime p <select id="p"></select></label>
+    <label>Secret prime q <select id="q"></select></label>
+    <label>Public exponent e <select id="e"></select></label>
+    <label>Letter <input type="text" id="msg" maxlength="1" value="H"></label>
+  </div>
+  <p class="err" id="rsa-err"></p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="role">B makes the keys</div>
+      <div><span class="term" data-term="modulus">n</span> = p × q = <span class="mono" id="o-n"></span></div>
+      <div>public key (n, e) = <span class="mono" id="o-pub"></span></div>
+      <div>private key d = <span class="mono secret" id="o-d"></span></div>
+    </div>
+    <div class="card">
+      <div class="role">A encrypts with (n, e)</div>
+      <div>letter → number m = <span class="mono" id="o-m"></span></div>
+      <div>c = m<sup>e</sup> <span class="term" data-term="mod">mod</span> n</div>
+      <div class="big" id="o-c"></div>
+    </div>
+    <div class="card">
+      <div class="role">B decrypts with d</div>
+      <div>m = c<sup>d</sup> mod n = <span class="mono" id="o-dec"></span></div>
+      <div>number → letter</div>
+      <div class="big ok" id="o-letter"></div>
+    </div>
+  </div>
+
+  <div class="card eve">
+    <div class="role">Eve sees only n, e and c</div>
+    <div id="eve-text">To read the message she needs d, and d can only be computed from p and q.</div>
+    <button id="eve-btn" style="margin-top:10px">Let Eve try to factor n</button>
+    <div id="eve-out" style="margin-top:8px"></div>
+  </div>
+
+  <details>
+    <summary>How were these numbers made?</summary>
+    <div class="body">
+      <div class="formula">n = p × q = <span id="f-n"></span></div>
+      <div class="formula"><span class="term" data-term="phi">φ(n)</span> = (p − 1)(q − 1) = <span id="f-phi"></span></div>
+      <p>e must be <span class="term" data-term="coprime">coprime</span> to φ(n), which is why only some values are offered.
+         Then d is the number that undoes e:</p>
+      <div class="formula">e × d ≡ 1 (mod φ(n)) → d = <span id="f-d"></span> &nbsp; (check: <span id="f-check"></span>)</div>
+      <p>Encrypting raises m to the power e, decrypting raises the result to the power d. Because e × d is
+         1 more than a multiple of φ(n), Euler's theorem brings m back:</p>
+      <div class="formula">(m<sup>e</sup>)<sup>d</sup> = m<sup>e·d</sup> ≡ m (mod n)</div>
+      <p>Everything B needs for d comes from p and q. That is the whole point: whoever finds p and q can do the same.</p>
+    </div>
+  </details>
+</div>
+
+<p>
+  With tiny primes, Eve factors n instantly. With real keys she can't, at least not on a classical computer:
+  the rest of this lesson is about the algorithm that changes that.
+</p>
+</section>
+
+<!-- ====================================================================== -->
+<section id="coming">
+<h2><span class="num">2–7</span>Coming next</h2>
+<ol class="coming" start="2">
+  <li>The key insight: a period gives the factors</li>
+  <li>The factory line: Classic part 1 → quantum black box → Classic part 2</li>
+  <li>Why the box is needed</li>
+  <li>Inside the box, stage by stage</li>
+  <li>Putting it together</li>
+  <li>Reality check, and Eve breaking our own chat</li>
+</ol>
+</section>
+
+</main>
+
+<div id="tip" role="tooltip"><div class="t"></div><div class="short"></div><div class="long"></div><button type="button">More</button></div>
+
+<script src="glossary.js"></script>
+<script>
+/* ---------- glossary tooltips ---------- */
+(function () {
+  const tip = document.getElementById("tip");
+  const more = tip.querySelector("button");
+  let current = null, hideTimer = null;
+
+  function show(el) {
+    const g = (window.GLOSSARY || {})[el.dataset.term];
+    if (!g) return;
+    clearTimeout(hideTimer);
+    current = el;
+    tip.querySelector(".t").textContent = g.title;
+    tip.querySelector(".short").textContent = g.short;
+    tip.querySelector(".long").textContent = g.long || "";
+    tip.querySelector(".long").style.display = "none";
+    more.style.display = g.long ? "inline-block" : "none";
+    more.textContent = "More";
+    tip.style.display = "block";
+    const r = el.getBoundingClientRect();
+    const left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - tip.offsetWidth - 12);
+    tip.style.left = Math.max(12, left) + "px";
+    tip.style.top = (window.scrollY + r.bottom + 8) + "px";
+  }
+  function hideSoon() { hideTimer = setTimeout(() => { tip.style.display = "none"; current = null; }, 250); }
+
+  document.querySelectorAll(".term").forEach(el => {
+    el.tabIndex = 0;
+    el.addEventListener("mouseenter", () => show(el));
+    el.addEventListener("mouseleave", hideSoon);
+    el.addEventListener("focus", () => show(el));
+    el.addEventListener("blur", hideSoon);
+    el.addEventListener("click", e => { e.stopPropagation(); current === el && tip.style.display === "block" ? hideSoon() : show(el); });
+  });
+  tip.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+  tip.addEventListener("mouseleave", hideSoon);
+  more.addEventListener("click", e => {
+    e.stopPropagation();
+    const long = tip.querySelector(".long"), open = long.style.display === "block";
+    long.style.display = open ? "none" : "block";
+    more.textContent = open ? "More" : "Less";
+  });
+  document.addEventListener("click", e => { if (!tip.contains(e.target)) { tip.style.display = "none"; current = null; } });
+})();
+
+/* ---------- section 1: tiny RSA ---------- */
+(function () {
+  const PRIMES = [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
+  const $ = id => document.getElementById(id);
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const modpow = (b, e, n) => { let r = 1; b %= n; while (e > 0) { if (e & 1) r = r * b % n; b = b * b % n; e = Math.floor(e / 2); } return r; };
+  const modinv = (a, m) => {            // extended Euclid: a * x ≡ 1 (mod m)
+    let [r0, r1, x0, x1] = [a, m, 1, 0];
+    while (r1) { const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [x0, x1] = [x1, x0 - q * x1]; }
+    return ((x0 % m) + m) % m;
+  };
+
+  const pSel = $("p"), qSel = $("q"), eSel = $("e"), msg = $("msg");
+  pSel.innerHTML = qSel.innerHTML = PRIMES.map(x => `<option>${x}</option>`).join("");
+  pSel.value = 11; qSel.value = 13;
+
+  function fillE() {
+    const phi = (+pSel.value - 1) * (+qSel.value - 1), keep = +eSel.value;
+    const opts = [];
+    for (let e = 3; e < phi && opts.length < 8; e += 2) if (gcd(e, phi) === 1) opts.push(e);
+    if (gcd(65537, phi) === 1) opts.push(65537);
+    eSel.innerHTML = opts.map(x => `<option>${x}</option>`).join("");
+    eSel.value = opts.includes(keep) ? keep : opts[0];
+  }
+
+  function update() {
+    const p = +pSel.value, q = +qSel.value, e = +eSel.value;
+    const err = $("rsa-err"); err.textContent = "";
+    $("eve-out").textContent = "";
+    const fields = ["o-n","o-pub","o-d","o-m","o-c","o-dec","o-letter","f-n","f-phi","f-d","f-check"];
+    if (p === q) { err.textContent = "Pick two different primes: with p = q, n would be a square and trivial to factor."; fields.forEach(f => $(f).textContent = "–"); return; }
+    const n = p * q, phi = (p - 1) * (q - 1), d = modinv(e, phi);
+    $("o-n").textContent = n; $("o-pub").textContent = `(${n}, ${e})`; $("o-d").textContent = d;
+    $("f-n").textContent = `${p} × ${q} = ${n}`; $("f-phi").textContent = `${p - 1} × ${q - 1} = ${phi}`;
+    $("f-d").textContent = d; $("f-check").textContent = `${e} × ${d} = ${e * d} = ${Math.floor(e * d / phi)} × ${phi} + 1`;
+
+    const ch = msg.value;
+    if (!ch) { err.textContent = "Type a letter to encrypt."; ["o-m","o-c","o-dec","o-letter"].forEach(f => $(f).textContent = "–"); return; }
+    const m = ch.codePointAt(0);
+    if (m >= n) { err.textContent = `The letter's number (${m}) must be smaller than n (${n}). Pick bigger primes.`; ["o-m","o-c","o-dec","o-letter"].forEach(f => $(f).textContent = "–"); $("o-m").textContent = m; return; }
+    const c = modpow(m, e, n), back = modpow(c, d, n);
+    $("o-m").textContent = `${m}  ("${ch}")`; $("o-c").textContent = c;
+    $("o-dec").textContent = back; $("o-letter").textContent = String.fromCodePoint(back);
+  }
+
+  $("eve-btn").addEventListener("click", () => {
+    const p = +pSel.value, q = +qSel.value;
+    if (p === q) return;
+    const n = p * q; let tries = 0, f = 0;
+    for (let k = 2; k * k <= n; k++) { tries++; if (n % k === 0) { f = k; break; } }
+    $("eve-out").innerHTML =
+      `Trial division: ${n} ÷ 2, 3, 4, … → <b>${n} = ${f} × ${n / f}</b> after ${tries} divisions. ` +
+      `Now she can compute φ(n) and d exactly like B, and read c. ` +
+      `<br><span style="color:var(--muted)">For a real 2048-bit n, the same method would need about 10<sup>308</sup> divisions.</span>`;
+  });
+
+  [pSel, qSel].forEach(s => s.addEventListener("change", () => { fillE(); update(); }));
+  eSel.addEventListener("change", update);
+  msg.addEventListener("input", update);
+  fillE(); update();
+})();
+</script>
+</body>
+</html>

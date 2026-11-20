@@ -1,0 +1,65 @@
+/*
+ * Hover definitions for the lesson.
+ *
+ * In index.html, mark a word with:   <span class="term" data-term="prime">primes</span>
+ * Hovering (or tapping) it shows `short`; the "More" button reveals `long`.
+ * Each entry is written once here and reused anywhere on the page.
+ */
+window.GLOSSARY = {
+  prime: {
+    title: "Prime number",
+    short: "A whole number greater than 1 whose only divisors are 1 and itself: 2, 3, 5, 7, 11, 13, …",
+    long: "Every whole number greater than 1 can be written as a product of primes in exactly one way " +
+          "(for example 143 = 11 × 13). Multiplying primes is easy; going back from the product to the " +
+          "primes (factoring) is believed to be very hard when the primes are large. RSA is built on that gap.",
+  },
+  mod: {
+    title: "mod (remainder)",
+    short: "x mod n is the remainder after dividing x by n. Example: 17 mod 5 = 2.",
+    long: "Working \"mod n\" means only remainders 0, 1, …, n − 1 exist, like a clock with n hours: " +
+          "after n − 1 comes 0 again. We write a ≡ b (mod n) when a and b leave the same remainder. " +
+          "RSA does all its arithmetic mod n, which keeps the numbers small and makes the operations " +
+          "hard to undo without the secret.",
+  },
+  modulus: {
+    title: "Modulus n",
+    short: "n = p × q, the product of the two secret primes. It is part of the public key.",
+    long: "Everyone sees n. Its two prime factors p and q stay secret. Anyone who can split n back into " +
+          "p and q can rebuild the private key, so the security of RSA is exactly the difficulty of " +
+          "factoring n. Real keys use an n of 2048 bits or more (over 600 decimal digits).",
+  },
+  phi: {
+    title: "φ(n), Euler's totient",
+    short: "The count of numbers from 1 to n that share no factor with n. For n = p × q it is (p − 1)(q − 1).",
+    long: "φ(n) is the cycle length of exponents mod n: for any m coprime to n, m^φ(n) ≡ 1 (mod n) " +
+          "(Euler's theorem). That is why choosing e × d ≡ 1 (mod φ(n)) makes decryption undo encryption. " +
+          "Computing φ(n) needs p and q, which is why only the key owner can compute d.",
+  },
+  coprime: {
+    title: "Coprime",
+    short: "Two numbers are coprime if their greatest common divisor is 1. Example: 8 and 15.",
+    long: "Coprime numbers share no prime factor. The public exponent e must be coprime to φ(n); " +
+          "otherwise no matching private exponent d exists. The greatest common divisor is computed " +
+          "quickly with Euclid's algorithm.",
+  },
+  publicKey: {
+    title: "Public key (n, e)",
+    short: "The pair (n, e). Anyone may know it and use it to encrypt messages for its owner.",
+    long: "e is the public exponent, usually 65537 in real systems. Encrypting a number m means " +
+          "computing c = m^e mod n. Knowing (n, e) is not enough to decrypt: that needs d.",
+  },
+  privateKey: {
+    title: "Private key d",
+    short: "The secret exponent d that undoes encryption: m = c^d mod n.",
+    long: "d is the inverse of e modulo φ(n): e × d ≡ 1 (mod φ(n)). Computing it requires φ(n), " +
+          "and computing φ(n) requires the primes p and q. So whoever factors n can compute d.",
+  },
+  factoring: {
+    title: "Factoring",
+    short: "Splitting a number into its prime factors: 143 → 11 × 13.",
+    long: "For small numbers you can simply try dividing by 2, 3, 5, … (trial division). The number of " +
+          "tries grows with √n, so for a 2048-bit n it is around 2^1024 ≈ 10^308 divisions, far beyond any " +
+          "computer. Better classical methods exist, but all known ones still take super-polynomial time. " +
+          "Shor's algorithm factors in polynomial time on a quantum computer.",
+  },
+};
