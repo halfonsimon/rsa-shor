@@ -500,7 +500,7 @@
   we only describe what goes in and what comes out.
 </p>
 <p>
-  One thing to keep in mind: the box does not hand back r. It returns a single random number y, and Classic part 2
+  One thing to keep in mind: the quantum black box does not hand back r. It returns a single random number y, and Classic part 2
   has to recover r from it. Sometimes that fails, or the chosen a turns out to be unusable, and the line starts again with a new a.
 </p>
 
@@ -514,7 +514,7 @@
     <button id="reset3" type="button">Clear</button>
     <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="lucky3"> allow lucky picks</label>
   </div>
-  <p class="lab-hint" style="margin:0 0 4px">For small n, many values of a share a factor with n (for n = 15, half of them), so lucky picks would hide the box. They're off by default; for real keys they almost never happen.</p>
+  <p class="lab-hint" style="margin:0 0 4px">For small n, many values of a share a factor with n (for n = 15, half of them), so lucky picks would hide the quantum black box. They're off by default; for real keys they almost never happen.</p>
 
   <div class="line" id="line">
     <div class="endpt" id="ep-in">n = 15</div>
@@ -544,7 +544,7 @@
     <div class="dpanel" id="dp1">
       <h4>Classic part 1: choose a</h4>
       Pick a random a between 2 and n − 2. If a shares a factor with n (gcd(a, n) &gt; 1), that factor is already one of the
-      primes and the line stops there. Otherwise, a and n go to the box.
+      primes and the line stops there. Otherwise, a and n go to the quantum black box.
       <div class="calc" id="d1">No run yet.</div>
     </div>
     <div class="dpanel" id="dp2">
@@ -555,7 +555,7 @@
       so y / 2<sup>m</sup> ≈ s / r for some unknown s. That single number is all part 2 receives.
       <svg class="hist" id="hist" viewBox="0 0 300 92" role="img" aria-label="Probability of each output y"></svg>
       <div class="calc" id="d2">No run yet.</div>
-      <span class="note">The bars are the true probabilities of each y for the last a (the measured y in red). How the box produces them is section 5.</span>
+      <span class="note">The bars are the true probabilities of each y for the last a (the measured y in red). How the quantum black box produces them is section 5.</span>
     </div>
     <div class="dpanel" id="dp3">
       <h4>Classic part 2: from y to the factors</h4>
@@ -579,7 +579,7 @@
 
 <!-- ====================================================================== -->
 <section id="why-box">
-<h2><span class="num">4</span>Why the box is needed</h2>
+<h2><span class="num">4</span>Why the quantum black box is needed</h2>
 
 <p>
   In section 2 we found the period by listing powers: a, a², a³, … until we got back to 1. That takes r steps, and r can be
@@ -629,19 +629,19 @@
      only: no quantum computer large enough to run it on real keys exists yet.</p>
 
   <details>
-    <summary>Why not simply simulate the quantum box on a normal computer?</summary>
+    <summary>Why not simply simulate the quantum black box on a normal computer?</summary>
     <div class="body">
       <p>Simulating it is also exponential: a classical computer has to store one number (an amplitude) for every possible value of the qubits.
          Our own project hits this wall. Eve's simulation in <code>eve/shor.py</code> needs:</p>
       <div class="formula">12-bit n: about 1 GB &nbsp;·&nbsp; 14-bit n: about 16 GB &nbsp;·&nbsp; 16-bit n: about 64 GB</div>
-      <p>Each extra bit of n multiplies the memory by 4. So the box only helps if it is a real quantum computer.</p>
+      <p>Each extra bit of n multiplies the memory by 4. So the quantum black box only helps if it is a real quantum computer.</p>
     </div>
   </details>
 </div>
 
 <p>
-  That gives the box its job description: <b>reveal the period r without stepping around the cycle.</b> It does this by working on all the powers at once
-  (superposition) and letting the repeating pattern reinforce itself while everything else cancels out (interference). Section 5 opens the box.
+  That gives the quantum black box its job description: <b>reveal the period r without stepping around the cycle.</b> It does this by working on all the powers at once
+  (superposition) and letting the repeating pattern reinforce itself while everything else cancels out (interference). Section 5 opens the quantum black box.
 </p>
 </section>
 
@@ -649,7 +649,7 @@
 <section id="coming">
 <h2><span class="num">5–7</span>Coming next</h2>
 <ol class="coming" start="5">
-  <li>Inside the box, stage by stage</li>
+  <li>Inside the quantum black box, stage by stage</li>
   <li>Putting it together</li>
   <li>Reality check, and Eve breaking our own chat</li>
 </ol>
@@ -1079,7 +1079,7 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
       log(`run ${runNo}: a = ${a} shares a factor with n → <span class="ok">${n} = ${g} × ${n / g} (lucky)</span>`);
       return true;
     }
-    $("d1").innerHTML = `a = ${a}, gcd(${a}, ${n}) = 1 → send a = ${a} and n = ${n} to the box`;
+    $("d1").innerHTML = `a = ${a}, gcd(${a}, ${n}) = 1 → send a = ${a} and n = ${n} to the quantum black box`;
 
     // Quantum black box
     activate("st2"); await moveTo($("st2"), "a"); $("io2-out").textContent = "…";
@@ -1169,7 +1169,7 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   nOptions(); reset();
 })();
 
-/* ---------- section 4: why the box is needed ---------- */
+/* ---------- section 4: why the quantum black box is needed ---------- */
 (function () {
   const $ = id => document.getElementById(id);
   const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };

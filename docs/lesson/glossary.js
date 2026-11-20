@@ -79,7 +79,7 @@ window.GLOSSARY = {
     title: "Black box",
     short: "A step we use by its inputs and outputs only, without looking inside yet.",
     long: "For the quantum part of Shor's algorithm, it is enough at first to know its contract: given a and n, " +
-          "it returns one number y with y / 2^m close to s / r. Section 5 opens the box and explains how.",
+          "it returns one number y with y / 2^m close to s / r. Section 5 opens the quantum black box and explains how.",
   },
   countingQubits: {
     title: "Counting qubits (m)",
@@ -91,7 +91,7 @@ window.GLOSSARY = {
   probabilistic: {
     title: "Random (probabilistic) output",
     short: "Measuring a quantum state gives one outcome at random, with fixed probabilities.",
-    long: "Running the box twice with the same a and n can give different values of y. The probabilities are " +
+    long: "Running the quantum black box twice with the same a and n can give different values of y. The probabilities are " +
           "concentrated on the useful values (near multiples of 2^m / r), so most runs give a y that reveals r, " +
           "and a useless run is simply repeated.",
   },
