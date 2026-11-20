@@ -187,6 +187,23 @@
   .circuit .mark text { fill: var(--muted); font-size: 12px; }
   h3.stage { font-size: 18px; margin: 40px 0 6px; }
   h3.stage .num { font-size: 15px; }
+  .tbars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+  @media (max-width: 700px) { .tbars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tbar { font: inherit; font-size: 14px; text-align: left; line-height: 1.35; padding: 10px 12px; border-radius: 10px;
+          border: 1px solid var(--border); background: var(--surface); cursor: pointer; transition: border-color .2s, background .2s; }
+  .tbar:hover { border-color: var(--accent); background: var(--surface); }
+  .tbar.on { border-color: var(--accent); background: var(--accent-soft); }
+  .tbar .n { color: var(--muted); font-size: 12px; display: block; }
+  .tprev { font-size: 14px; color: var(--muted); min-height: 22px; margin: 2px 2px 0; }
+  .tprev i { font-style: normal; color: var(--accent); }
+  .tpanel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .35s ease, opacity .25s ease; }
+  .tpanel.open { grid-template-rows: 1fr; opacity: 1; }
+  .tpanel > div { overflow: hidden; }
+  .tpanel .tcard { display: none; margin-top: 8px; border-color: var(--accent); }
+  .tpanel .tcard.show { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 700px) { .tpanel .tcard.show { grid-template-columns: 1fr; } }
+  .tpanel .tcard h4 { grid-column: 1 / -1; margin: 0; }
+  .tpanel .tcard .mini { margin-top: 0; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
   .tcard h4 { margin: 0 0 6px; font-size: 15px; }
@@ -716,37 +733,42 @@
 <h3 class="stage" id="s5-0"><span class="num">5.0</span>Toolbox: the four ideas we need</h3>
 <p>Only four ideas are needed to follow the circuit. Each is short, but each is a common place to trip.</p>
 
-<div class="cards">
-  <div class="tcard">
-    <h4>1. A qubit is a vector of length 1</h4>
-    A <span class="term" data-term="qubit">qubit</span> has two <span class="term" data-term="basisState">basis states</span>,
+<div class="tbars" id="tbars">
+  <button type="button" class="tbar" data-card="tc1" data-prev="One qubit = α|0⟩ + β|1⟩, a vector of length 1; measuring gives 0 or 1 at random."><span class="n">1</span>A qubit is a vector of length 1</button>
+  <button type="button" class="tbar" data-card="tc2" data-prev="m qubits read together hold one number from 0 to 2^m − 1, as a vector with a single 1."><span class="n">2</span>A register holds a number in binary</button>
+  <button type="button" class="tbar" data-card="tc3" data-prev="Measurement only sees |amplitude|², but the signs decide what later steps do."><span class="n">3</span>Probability = |amplitude|², and signs still matter</button>
+  <button type="button" class="tbar" data-card="tc4" data-prev="Gates are unitary matrices: reversible, probability-preserving, and acting on each part of a mix separately."><span class="n">4</span>Every operation is a unitary matrix</button>
+</div>
+<div class="tprev" id="tprev">Hover over an idea for a one-line summary, click to open it.</div>
+<div class="tpanel" id="tpanel"><div>
+    <div class="tcard" id="tc1">
+      <h4>A qubit is a vector of length 1</h4>
+      <div>A <span class="term" data-term="qubit">qubit</span> has two <span class="term" data-term="basisState">basis states</span>,
     |0⟩ = (1, 0)<sup>T</sup> and |1⟩ = (0, 1)<sup>T</sup>. In general it is a mix α|0⟩ + β|1⟩, with
-    <span class="term" data-term="amplitude">amplitudes</span> α and β such that |α|² + |β|² = 1.
-    <div class="mini">
+    <span class="term" data-term="amplitude">amplitudes</span> α and β such that |α|² + |β|² = 1.</div>
+      <div class="mini">
       <label style="font-size:13px;color:var(--muted)">Mix: <input type="range" id="t1-th" min="0" max="90" value="45" style="width:60%"></label>
       <div class="mono" id="t1-state" style="margin:4px 0"></div>
       <div class="pbar">P(0)<div class="track"><div class="fill" id="t1-p0"></div></div><span id="t1-p0v"></span></div>
       <div class="pbar">P(1)<div class="track"><div class="fill" id="t1-p1"></div></div><span id="t1-p1v"></span></div>
       <button type="button" id="t1-meas" style="margin-top:6px;font-size:13px">Measure 100 times</button> <span class="mono" id="t1-out"></span>
     </div>
-  </div>
-
-  <div class="tcard">
-    <h4>2. A register holds a number in binary</h4>
-    A <span class="term" data-term="register">register</span> is a group of qubits read together as one number. With m qubits there are
-    2<sup>m</sup> basis states |0⟩, |1⟩, …, |2<sup>m</sup> − 1⟩. Each is a vector with a single 1, at the position of the number.
-    <div class="mini">
+    </div>
+    <div class="tcard" id="tc2">
+      <h4>A register holds a number in binary</h4>
+      <div>A <span class="term" data-term="register">register</span> is a group of qubits read together as one number. With m qubits there are
+    2<sup>m</sup> basis states |0⟩, |1⟩, …, |2<sup>m</sup> − 1⟩. Each is a vector with a single 1, at the position of the number.</div>
+      <div class="mini">
       <label style="font-size:13px;color:var(--muted)">Number held by a 4-qubit register: <select id="t2-n"></select></label>
       <div class="mono" id="t2-txt" style="margin-top:6px"></div>
       <div class="strip" id="t2-strip"></div>
     </div>
-  </div>
-
-  <div class="tcard">
-    <h4>3. Probability = |amplitude|², and signs still matter</h4>
-    Measuring gives one basis state at random, with probability |amplitude|², and the state becomes that basis state.
-    Amplitudes can be negative (or complex): the sign is invisible to a measurement, but it changes what later steps do.
-    <div class="mini">
+    </div>
+    <div class="tcard" id="tc3">
+      <h4>Probability = |amplitude|², and signs still matter</h4>
+      <div>Measuring gives one basis state at random, with probability |amplitude|², and the state becomes that basis state.
+    Amplitudes can be negative (or complex): the sign is invisible to a measurement, but it changes what later steps do.</div>
+      <div class="mini">
       State (|0⟩ <select id="t3-sign"><option value="1">+</option><option value="-1">−</option></select> |1⟩) / √2
       <div class="pbar">P(0)<div class="track"><div class="fill" style="width:50%"></div></div>0.50</div>
       <div class="pbar">P(1)<div class="track"><div class="fill" style="width:50%"></div></div>0.50</div>
@@ -755,19 +777,18 @@
       <div class="pbar">P(1)<div class="track"><div class="fill" id="t3-a1"></div></div><span id="t3-a1v"></span></div>
       <div class="note" style="margin-top:4px">Same probabilities before, opposite results after: that is interference.</div>
     </div>
-  </div>
-
-  <div class="tcard">
-    <h4>4. Every operation is a unitary matrix</h4>
-    A quantum operation multiplies the state vector by a <span class="term" data-term="unitary">unitary</span> matrix U (U<sup>†</sup>U = I).
+    </div>
+    <div class="tcard" id="tc4">
+      <h4>Every operation is a unitary matrix</h4>
+      <div>A quantum operation multiplies the state vector by a <span class="term" data-term="unitary">unitary</span> matrix U (U<sup>†</sup>U = I).
     That keeps the total probability at 1 and makes every step reversible. Because it is a matrix, it is
-    <b>linear</b>: on a mix of states it acts on each part separately.
-    <div class="mini mono" style="font-size:13px">
+    <b>linear</b>: on a mix of states it acts on each part separately.</div>
+      <div class="mini mono" style="font-size:13px">
       H = (1/√2) [[1, 1], [1, −1]] &nbsp; (the Hadamard gate)<br>
       H|0⟩ = (|0⟩ + |1⟩)/√2, &nbsp;H|1⟩ = (|0⟩ − |1⟩)/√2
     </div>
-  </div>
-</div>
+    </div>
+</div></div>
 
 <!-- ---------------- 5.1 registers ---------------- -->
 <h3 class="stage" id="s5-1"><span class="num">5.1</span>The registers and the starting state</h3>
@@ -1553,6 +1574,27 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     $("t3-a0v").textContent = p0.toFixed(2); $("t3-a1v").textContent = (1 - p0).toFixed(2);
   }
   $("t3-sign").addEventListener("change", t3); t3();
+
+
+  // ---- 5.0 toolbox bars: hover = one-line preview, click = open the full card (stays open until another bar is clicked) ----
+  (function () {
+    const prev = $("tprev"), panel = $("tpanel"), bars = [...document.querySelectorAll(".tbar")];
+    const idle = "Hover over an idea for a one-line summary, click to open it.";
+    let open = null;
+    bars.forEach(b => {
+      b.addEventListener("mouseenter", () => { prev.innerHTML = `${b.dataset.prev} <i>(click to see in full)</i>`; });
+      b.addEventListener("mouseleave", () => { prev.textContent = open ? "" : idle; });
+      b.addEventListener("click", () => {
+        if (open === b.dataset.card) {                       // clicking the open one again closes it
+          open = null; panel.classList.remove("open"); bars.forEach(x => x.classList.remove("on")); prev.textContent = idle; return;
+        }
+        open = b.dataset.card;
+        bars.forEach(x => x.classList.toggle("on", x === b));
+        document.querySelectorAll("#tpanel .tcard").forEach(c => c.classList.toggle("show", c.id === open));
+        panel.classList.add("open"); prev.textContent = "";
+      });
+    });
+  })();
 
   // ---- 5.1 the registers ----
   // joint-state grid: one row per value k of the top register, one column per value b of the bottom register
