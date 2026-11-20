@@ -156,6 +156,22 @@
             border-radius: 10px; padding: 8px 12px; margin-top: 14px; line-height: 1.7; }
   .runlog:empty { display: none; }
   .runlog .ok { color: var(--good); } .runlog .no { color: var(--bad); }
+
+  /* section 4 */
+  .race { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 12px; }
+  .race th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12.5px; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  .race td { padding: 5px 8px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .race td.barcell { width: 40%; }
+  .race .bar { height: 10px; border-radius: 5px; background: var(--accent); opacity: .75; min-width: 2px; transition: width .4s; }
+  .extrap { margin-top: 12px; font-size: 15px; }
+  .growth svg { width: 100%; height: auto; display: block; }
+  .growth svg text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  .growth svg .lab { fill: var(--text); font-size: 12px; }
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  .readout { background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .readout .k { font-size: 12px; color: var(--muted); }
+  .readout .v { font-family: var(--mono); font-size: 15px; }
+  .rec { cursor: pointer; }
   .coming { color: var(--muted); }
   .coming li { margin: 2px 0; }
 </style>
@@ -562,10 +578,77 @@
 </section>
 
 <!-- ====================================================================== -->
+<section id="why-box">
+<h2><span class="num">4</span>Why the box is needed</h2>
+
+<p>
+  In section 2 we found the period by listing powers: a, a², a³, … until we got back to 1. That takes r steps, and r can be
+  almost as large as n. Every extra <span class="term" data-term="bits">bit</span> in n doubles n, so it roughly doubles the work.
+  That is <span class="term" data-term="exponential">exponential growth</span>, and it is what makes real keys safe from this method.
+</p>
+
+<div class="lab" id="race-lab">
+  <h3>Try it: race the classical method yourself</h3>
+  <p class="lab-hint">Each run builds a random n with the given number of bits and finds the period of 2 by listing powers, in your browser.
+     Watch the time roughly double with each extra bit.</p>
+  <div class="controls">
+    <button id="race-next" type="button">Run the next size</button>
+    <button id="race-auto" type="button">Run 18 → 29 bits</button>
+    <button id="race-reset" type="button">Clear</button>
+  </div>
+  <table class="race">
+    <thead><tr><th>bits</th><th>n</th><th>period r</th><th>time</th><th></th></tr></thead>
+    <tbody id="race-rows"></tbody>
+  </table>
+  <div class="extrap" id="race-extrap"></div>
+</div>
+
+<p>
+  Better classical methods exist. The best known one, the <span class="term" data-term="gnfs">number field sieve</span>, grows more slowly than
+  listing powers, but still too fast: the largest RSA numbers factored in public are around 900 bits, and each step towards 2048 bits multiplies the cost.
+  Shor's algorithm grows only <span class="term" data-term="polynomial">polynomially</span>: roughly (bits)³ operations.
+</p>
+
+<div class="lab growth" id="growth-lab">
+  <h3>How the work grows with the key size</h3>
+  <p class="lab-hint">Drag the slider. The vertical axis is logarithmic: each grid line is 10 times more work, and the axis covers up to 10<sup>100</sup> operations.
+     Hover the record marker for details.</p>
+  <div class="controls">
+    <label style="flex:1;min-width:240px">Key size: <span id="g-bits-out" class="mono"></span>
+      <input type="range" id="g-bits" min="4" max="2048" step="1" value="2048" style="width:100%"></label>
+  </div>
+  <svg id="growth" viewBox="0 0 680 330" role="img" aria-label="Work needed by three methods as the key size grows"></svg>
+  <div class="hoverline" id="g-info"></div>
+  <div class="readouts">
+    <div class="readout"><div class="k">Listing powers (section 2)</div><div class="v" id="g-r1"></div></div>
+    <div class="readout"><div class="k">Number field sieve (best classical)</div><div class="v" id="g-r2"></div></div>
+    <div class="readout"><div class="k">Shor's algorithm (quantum)</div><div class="v" id="g-r3"></div></div>
+  </div>
+  <p class="note" style="margin-top:10px">Classical times assume 10<sup>9</sup> operations per second on one processor core. The sieve curve is scaled to match the
+     RSA-250 record (829 bits, about 2,700 core-years); it is an estimate, and real attacks use thousands of cores in parallel. The Shor curve counts operations
+     only: no quantum computer large enough to run it on real keys exists yet.</p>
+
+  <details>
+    <summary>Why not simply simulate the quantum box on a normal computer?</summary>
+    <div class="body">
+      <p>Simulating it is also exponential: a classical computer has to store one number (an amplitude) for every possible value of the qubits.
+         Our own project hits this wall. Eve's simulation in <code>eve/shor.py</code> needs:</p>
+      <div class="formula">12-bit n: about 1 GB &nbsp;·&nbsp; 14-bit n: about 16 GB &nbsp;·&nbsp; 16-bit n: about 64 GB</div>
+      <p>Each extra bit of n multiplies the memory by 4. So the box only helps if it is a real quantum computer.</p>
+    </div>
+  </details>
+</div>
+
+<p>
+  That gives the box its job description: <b>reveal the period r without stepping around the cycle.</b> It does this by working on all the powers at once
+  (superposition) and letting the repeating pattern reinforce itself while everything else cancels out (interference). Section 5 opens the box.
+</p>
+</section>
+
+<!-- ====================================================================== -->
 <section id="coming">
-<h2><span class="num">4–7</span>Coming next</h2>
-<ol class="coming" start="4">
-  <li>Why the box is needed</li>
+<h2><span class="num">5–7</span>Coming next</h2>
+<ol class="coming" start="5">
   <li>Inside the box, stage by stage</li>
   <li>Putting it together</li>
   <li>Reality check, and Eve breaking our own chat</li>
@@ -1084,6 +1167,132 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   })();
 
   nOptions(); reset();
+})();
+
+/* ---------- section 4: why the box is needed ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const tick = () => new Promise(res => setTimeout(res, 0));
+
+  // ---- race: list powers of a small a mod a random n with the chosen number of bits ----
+  const isPrime = x => { if (x < 2) return false; for (let d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; };
+  // "safe" primes p = 2p' + 1 (p' prime): then the period of 2 mod n is always about n/4 or n/2,
+  // so the time grows steadily with n instead of jumping around with lucky short periods
+  function randPrime(k) { for (;;) { const x = (2 ** (k - 1) + Math.floor(Math.random() * 2 ** (k - 1))) | 1;
+    if (isPrime(x) && isPrime((x - 1) / 2)) return x; } }
+  function randN(bits) {
+    for (;;) { const p = randPrime(Math.ceil(bits / 2)), q = randPrime(Math.floor(bits / 2));
+      const n = p * q; if (p !== q && n.toString(2).length === bits) return n; }
+  }
+  const LIMIT_MS = 4000;
+  let nextBits = 18, running = false, rows = [];
+
+  async function race(bits) {
+    const n = randN(bits), a = gcd(2, n) === 1 ? 2 : 3;
+    const t0 = performance.now(); let x = a % n, r = 1, stopped = false;
+    while (x !== 1) {                                   // the section 2 loop, in slices so the page stays responsive
+      for (let i = 0; i < 2e6 && x !== 1; i++) { x = x * a % n; r++; }
+      if (performance.now() - t0 > LIMIT_MS) { stopped = true; break; }
+      await tick();
+    }
+    const ms = performance.now() - t0;
+    rows.push({ bits, n, r, ms, stopped }); render();
+  }
+  const fmtMs = ms => ms < 1 ? "< 1 ms" : ms < 1000 ? `${ms.toFixed(0)} ms` : `${(ms / 1000).toFixed(2)} s`;
+  function render() {
+    const mx = Math.max(...rows.map(o => o.ms), 1);
+    $("race-rows").innerHTML = rows.map(o => `<tr><td>${o.bits}</td><td>${o.n.toLocaleString("en-US")}</td>` +
+      `<td>${o.stopped ? `> ${o.r.toLocaleString("en-US")} (stopped)` : o.r.toLocaleString("en-US")}</td><td>${fmtMs(o.ms)}</td>` +
+      `<td class="barcell"><div class="bar" style="width:${o.ms / mx * 100}%"></div></td></tr>`).join("");
+    const good = rows.filter(o => o.ms > 20);
+    if (!good.length) { $("race-extrap").textContent = ""; return; }
+    const rate = good.reduce((s, o) => s + o.r / (o.ms / 1000), 0) / good.length;   // steps per second on this machine
+    const log10years = 2047 * Math.log10(2) - Math.log10(4) - Math.log10(rate) - Math.log10(3.156e7);
+    $("race-extrap").innerHTML = `Your browser lists about <b>${(rate / 1e6).toFixed(0)} million</b> powers per second. ` +
+      `A 2048-bit n would need around 2<sup>2045</sup> steps: about <b>10<sup>${Math.round(log10years)}</b></sup> years. ` +
+      `The universe is about 1.4 × 10<sup>10</sup> years old.`;
+  }
+  async function guard(fn) { if (running) return; running = true; ["race-next", "race-auto", "race-reset"].forEach(id => $(id).disabled = true);
+    try { await fn(); } finally { running = false; ["race-next", "race-auto", "race-reset"].forEach(id => $(id).disabled = false); } }
+  $("race-next").addEventListener("click", () => guard(async () => { await race(nextBits); nextBits = Math.min(nextBits + 1, 34); }));
+  $("race-auto").addEventListener("click", () => guard(async () => {
+    for (let b = 18; b <= 29; b++) { await race(b); nextBits = b + 1; if (rows[rows.length - 1].stopped) break; }
+  }));
+  $("race-reset").addEventListener("click", () => guard(async () => { rows = []; nextBits = 18; render(); }));
+
+  // ---- growth chart ----
+  const LOG_E10 = Math.log(10);
+  const gnfsExp = b => (64 / 9) ** (1 / 3) * (b * Math.log(2)) ** (1 / 3) * Math.log(b * Math.log(2)) ** (2 / 3);
+  const RSA250_OPS = Math.log10(2700 * 2.1e9 * 3.156e7);           // ~2,700 core-years at ~2.1 GHz
+  const curves = {
+    list: b => b * Math.log10(2),                                    // ~2^bits steps
+    gnfs: b => Math.max(0, RSA250_OPS + (gnfsExp(b) - gnfsExp(829)) / LOG_E10),
+    shor: b => 3 * Math.log10(b),                                     // ~bits^3 operations
+  };
+  const UNIVERSE = Math.log10(1.38e10 * 3.156e7 * 1e9);             // operations in the age of the universe at 1e9/s
+  const X0 = 52, X1 = 660, Y0 = 290, Y1 = 14, BMAX = 2048, YMAX = 100;
+  const X = b => X0 + (X1 - X0) * b / BMAX, Y = v => Y0 - (Y0 - Y1) * Math.min(v, YMAX) / YMAX;
+  const COLORS = { list: "var(--bad)", gnfs: "var(--accent)", shor: "var(--good)" };
+
+  function path(fn) { let d = ""; for (let b = 4; b <= BMAX; b += 4) { const v = fn(b); d += `${d ? "L" : "M"}${X(b).toFixed(1)} ${Y(v).toFixed(1)} `; if (v > YMAX) break; } return d; }
+  function drawGrowth(bits) {
+    const key = window.lessonKey, keyBits = key ? key.n.toString(2).length : null;
+    let h = "";
+    for (let v = 0; v <= YMAX; v += 20) h += `<line x1="${X0}" y1="${Y(v)}" x2="${X1}" y2="${Y(v)}" stroke="var(--border)"/><text x="${X0 - 6}" y="${Y(v) + 4}" text-anchor="end">10^${v}</text>`;
+    for (let b = 0; b <= BMAX; b += 512) h += `<text x="${X(b)}" y="${Y0 + 16}" text-anchor="middle">${b}</text>`;
+    h += `<text x="${X1}" y="${Y0 + 32}" text-anchor="end">key size (bits)</text>`;
+    h += `<line x1="${X0}" y1="${Y(UNIVERSE)}" x2="${X1}" y2="${Y(UNIVERSE)}" stroke="var(--muted)" stroke-dasharray="5 4"/>` +
+         `<text x="${X0 + 8}" y="${Y(UNIVERSE) - 5}">age of the universe at 10^9 operations per second</text>`;
+    h += `<path d="${path(curves.list)}" fill="none" stroke="${COLORS.list}" stroke-width="2"/>`;
+    h += `<text x="${X(250)}" y="${Y1 + 12}" class="lab" style="fill:${COLORS.list}">listing powers ↑ (leaves the chart at ~330 bits)</text>`;
+    h += `<path d="${path(curves.gnfs)}" fill="none" stroke="${COLORS.gnfs}" stroke-width="2"/>`;
+    h += `<text x="${X(1700)}" y="${Y(curves.gnfs(1700)) + 18}" text-anchor="middle" class="lab" style="fill:${COLORS.gnfs}">number field sieve</text>`;
+    h += `<path d="${path(curves.shor)}" fill="none" stroke="${COLORS.shor}" stroke-width="2"/>`;
+    h += `<text x="${X(1500)}" y="${Y(curves.shor(1500)) - 8}" class="lab" style="fill:${COLORS.shor}">Shor's algorithm</text>`;
+    // markers
+    const mark = (b, label, cls = "", dy = 0) => { const anchor = b > BMAX * 0.9 ? "end" : b < BMAX * 0.1 ? "start" : "middle";
+      return `<g class="${cls}" data-b="${b}"><line x1="${X(b)}" y1="${Y0}" x2="${X(b)}" y2="${Y0 - 10 - dy}" stroke="var(--text)"/>` +
+             `<text x="${X(b) + (anchor === "start" ? 3 : anchor === "end" ? -3 : 0)}" y="${Y0 - 14 - dy}" text-anchor="${anchor}" class="lab">${label}</text></g>`; };
+    h += mark(896, "record", "rec");
+    h += mark(2048, "RSA-2048");
+    if (keyBits) h += mark(keyBits, `your key (${keyBits} bits)`, "", 26);
+    // current slider position
+    h += `<line x1="${X(bits)}" y1="${Y1}" x2="${X(bits)}" y2="${Y0}" stroke="var(--text)" opacity=".35"/>`;
+    for (const k of ["list", "gnfs", "shor"]) { const v = curves[k](bits); if (v <= YMAX) h += `<circle cx="${X(bits)}" cy="${Y(v)}" r="4" fill="${COLORS[k]}"/>`; }
+    $("growth").innerHTML = h;
+    const rec = $("growth").querySelector(".rec");
+    rec.addEventListener("mouseenter", () => {
+      $("g-info").innerHTML = `<b>Largest RSA challenge number factored in public:</b> RSA-896 (896 bits), September 2026, with the number field sieve on up to
+        2,048 GPUs for about 10 days. The previous record, RSA-250 (829 bits, 2020), took about 2,700 CPU core-years.
+        <a href="https://en.wikipedia.org/wiki/RSA_Factoring_Challenge" target="_blank" rel="noopener">Source</a>`;
+    });
+  }
+
+  function describe(log10ops, classical) {
+    if (log10ops < 1) return "a handful of operations<br>(the method is meant for large n)";
+    const ops = log10ops < 15 ? `${Math.round(10 ** log10ops).toLocaleString("en-US")} operations` : `about 10^${Math.round(log10ops)} operations`;
+    if (!classical) return ops;
+    const secs = log10ops - 9;
+    let t;
+    if (secs < 0) t = "under a second";
+    else if (secs < Math.log10(3600)) t = `${Math.round(10 ** secs)} seconds`;
+    else if (secs < Math.log10(3.156e7)) t = `${Math.round(10 ** secs / 3600).toLocaleString("en-US")} hours`;
+    else { const y = secs - Math.log10(3.156e7); t = y < 6 ? `${Math.round(10 ** y).toLocaleString("en-US")} years` : `about 10^${Math.round(y)} years`; }
+    return `${ops}<br>${t}`;
+  }
+  function updateGrowth() {
+    const b = +$("g-bits").value;
+    $("g-bits-out").textContent = `${b} bits`;
+    $("g-r1").innerHTML = describe(curves.list(b), true);
+    $("g-r2").innerHTML = describe(curves.gnfs(b), true);
+    $("g-r3").innerHTML = describe(curves.shor(b), false) + "<br>on a large enough quantum computer";
+    drawGrowth(b);
+  }
+  $("g-bits").addEventListener("input", updateGrowth);
+  document.addEventListener("lessonkey", updateGrowth);
+  $("g-info").textContent = "Hover the \"record\" marker.";
+  updateGrowth();
 })();
 </script>
 </body>

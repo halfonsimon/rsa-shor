@@ -102,6 +102,32 @@ window.GLOSSARY = {
           "that is the best approximation with that size of denominator. Classic part 2 keeps the last convergent " +
           "whose denominator is smaller than n; that denominator is r, or a divisor of r.",
   },
+  bits: {
+    title: "Bits (key size)",
+    short: "The number of binary digits needed to write n. Each extra bit doubles the size of n.",
+    long: "A 4-bit number is at most 15; a 12-bit number at most 4,095. RSA key sizes are given in bits: " +
+          "2048 bits is a number with about 617 decimal digits. Work that grows with n itself (like listing powers) " +
+          "doubles with every extra bit.",
+  },
+  exponential: {
+    title: "Exponential growth",
+    short: "Work that multiplies by a fixed factor with every extra bit, like 2^bits.",
+    long: "Doubling per bit means 10 extra bits cost about 1,000 times more, and 100 extra bits about 10^30 times " +
+          "more. No improvement in hardware keeps up with that, which is why exponential methods fail for large keys.",
+  },
+  polynomial: {
+    title: "Polynomial growth",
+    short: "Work that grows like a power of the number of bits, such as bits³.",
+    long: "Doubling the key size multiplies bits³ by only 8. Problems with polynomial-time algorithms are considered " +
+          "tractable. Shor's algorithm factors with roughly bits³ quantum operations, which is why it threatens RSA.",
+  },
+  gnfs: {
+    title: "Number field sieve",
+    short: "The fastest known classical factoring method for large numbers.",
+    long: "Its cost grows faster than any polynomial in the number of bits but slower than exponential " +
+          "(\"sub-exponential\"). It was used for all recent factoring records, including RSA-250 (829 bits, 2020) " +
+          "and RSA-896 (896 bits, 2026). For 2048-bit keys it is still far out of reach.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
