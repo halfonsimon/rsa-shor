@@ -97,6 +97,23 @@
   summary { cursor: pointer; color: var(--accent); font-size: 15px; }
   details .body { padding: 6px 0 0; font-size: 15px; }
   .formula { font-family: var(--mono); background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+
+  /* section 2 */
+  .viz2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; margin: 8px 0 4px; }
+  @media (max-width: 760px) { .viz2 { grid-template-columns: 1fr; } }
+  .panel { background: var(--soft); border-radius: 12px; padding: 12px; }
+  .panel-title { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .panel svg { width: 100%; height: auto; display: block; }
+  .panel svg text { fill: var(--text); font: 12px system-ui, sans-serif; }
+  .panel svg .lbl { fill: var(--muted); font-size: 11px; }
+  .pt { cursor: pointer; }
+  .hoverline { font-size: 13.5px; color: var(--muted); min-height: 22px; margin-top: 6px; }
+  .banner { border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; font-size: 15px; }
+  .banner.good { background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .banner.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .banner.lucky { background: var(--accent-soft); }
+  .steps2 { max-width: 560px; margin-top: 14px; }
+  .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
   .coming { color: var(--muted); }
   .coming li { margin: 2px 0; }
 </style>
@@ -302,10 +319,123 @@
 </section>
 
 <!-- ====================================================================== -->
+<section id="period">
+<h2><span class="num">2</span>The key insight: a period gives the factors</h2>
+
+<p>
+  Eve can't split n directly. So she takes a detour: she picks some number a and looks at its powers
+  <span class="term" data-term="mod">mod</span> n: a, a², a³, … Something remarkable happens: the powers always come back to 1
+  and then repeat the same cycle forever. The length of that cycle is called the
+  <span class="term" data-term="period">period</span> r.
+</p>
+<p>
+  And here is the trick this whole lesson is built on: <b>if Eve knows r, she can split n into its two primes</b>
+  with a line of school algebra and two <span class="term" data-term="gcd">gcd</span> computations.
+</p>
+
+<div class="lab" id="period-lab">
+  <h3>Try it: watch the powers cycle, then use the cycle to factor n</h3>
+  <p class="lab-hint">Pick n and a. Hover over the points to see each calculation, and over the steps below to follow the factoring.</p>
+  <div class="controls">
+    <label>Number to factor n <select id="n2"></select></label>
+    <label>Chosen number a <select id="a2"></select></label>
+    <button id="rand2" type="button">Try a random a</button>
+  </div>
+
+  <div class="viz2">
+    <div class="panel">
+      <div class="panel-title">The clock of powers</div>
+      <svg id="clock" viewBox="0 0 300 300" role="img" aria-label="The powers of a mod n placed around a circle"></svg>
+      <div class="hoverline" id="clock-info"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">The same powers as a sequence: a<sup>k</sup> mod n</div>
+      <svg id="seq" viewBox="0 0 440 230" role="img" aria-label="Chart of a to the k mod n against k"></svg>
+      <div class="hoverline" id="seq-info"></div>
+    </div>
+  </div>
+
+  <div class="steps2">
+    <div class="hx">
+      <button class="hx-head"><span><span class="step">1</span>Find the period r</span><span class="chip" id="s2-r"></span></button>
+      <div class="hx-body"><div class="hx-inner"><div>
+        Multiply by a again and again (mod n) until you get back to 1. The number of steps is r.
+        <div class="calc" id="s2-r-d"></div>
+        <span class="note">Here we find r by just looking. For real keys this list is astronomically long, and that's the part a quantum computer speeds up.</span>
+      </div></div></div>
+    </div>
+    <div class="hx">
+      <button class="hx-head"><span><span class="step">2</span>Is r even?</span><span class="chip" id="s2-even"></span></button>
+      <div class="hx-body"><div class="hx-inner"><div>
+        The trick needs half of r, so r must be even.
+        <div class="calc" id="s2-even-d"></div>
+      </div></div></div>
+    </div>
+    <div class="hx">
+      <button class="hx-head"><span><span class="step">3</span>Compute the half-way power x</span><span class="chip" id="s2-x"></span></button>
+      <div class="hx-body"><div class="hx-inner"><div>
+        x is what you get halfway around the cycle: a<sup>r/2</sup> mod n.
+        <div class="calc" id="s2-x-d"></div>
+      </div></div></div>
+    </div>
+    <div class="hx">
+      <button class="hx-head"><span><span class="step">4</span>Check x isn't −1</span><span class="chip" id="s2-m1"></span></button>
+      <div class="hx-body"><div class="hx-inner"><div>
+        "−1 mod n" means n − 1. If x lands exactly there, step 5 only gives back n itself, which is useless.
+        <div class="calc" id="s2-m1-d"></div>
+      </div></div></div>
+    </div>
+    <div class="hx">
+      <button class="hx-head"><span><span class="step">5</span>Split n with two gcds</span><span class="chip" id="s2-f"></span></button>
+      <div class="hx-body"><div class="hx-inner"><div>
+        The greatest common divisor of n with x − 1, and with x + 1, gives the two primes.
+        <div class="calc" id="s2-f-d"></div>
+        <span class="note">gcd is fast even for huge numbers (Euclid's algorithm, shown above).</span>
+      </div></div></div>
+    </div>
+  </div>
+
+  <div class="banner" id="s2-result"></div>
+  <div class="row2"><span class="muted" id="tally"></span></div>
+
+  <details>
+    <summary>Why does step 5 work?</summary>
+    <div class="body">
+      <p>The period means a<sup>r</sup> ≡ 1 (mod n), in other words n divides a<sup>r</sup> − 1. Since r is even, that
+         number is a <span class="term" data-term="diffSquares">difference of squares</span>:</p>
+      <div class="formula">a<sup>r</sup> − 1 = (a<sup>r/2</sup> − 1)(a<sup>r/2</sup> + 1) = (x − 1)(x + 1)</div>
+      <p>So n = p × q divides the product (x − 1)(x + 1). Now:</p>
+      <ul>
+        <li>n doesn't divide x − 1 on its own: otherwise a<sup>r/2</sup> ≡ 1, and the cycle would have closed after r/2 steps, not r.</li>
+        <li>n doesn't divide x + 1 on its own: that's exactly what step 4 checks (x ≢ −1).</li>
+      </ul>
+      <p>So the primes p and q can't both sit in the same bracket: one is a factor of x − 1, the other of x + 1. The gcd of each
+         bracket with n pulls that prime out.</p>
+      <p id="s2-why-example" class="muted"></p>
+    </div>
+  </details>
+  <details>
+    <summary>Why do the powers always come back to 1?</summary>
+    <div class="body">
+      <p>There are only n possible remainders, so the list a, a², a³, … must eventually repeat a value. When a shares no factor
+         with n (<span class="term" data-term="coprime">coprime</span>), you can "divide by a" mod n, and stepping back from the repeat shows the list
+         must pass through 1. Euler's theorem gives more: a<sup>φ(n)</sup> ≡ 1, so the period r always divides φ(n).</p>
+      <p class="muted">A full proof will be on the proof page.</p>
+    </div>
+  </details>
+</div>
+
+<p>
+  So factoring n comes down to one question: <b>what is the period r of a mod n?</b> The catch is that finding r
+  by listing powers, as above, takes up to φ(n) steps, about as many as n itself. For a real 2048-bit n that list is far
+  too long for any computer. Shor's algorithm is a way to find r without walking around the whole cycle.
+</p>
+</section>
+
+<!-- ====================================================================== -->
 <section id="coming">
-<h2><span class="num">2–7</span>Coming next</h2>
-<ol class="coming" start="2">
-  <li>The key insight: a period gives the factors</li>
+<h2><span class="num">3–7</span>Coming next</h2>
+<ol class="coming" start="3">
   <li>The factory line: Classic part 1 → quantum black box → Classic part 2</li>
   <li>Why the box is needed</li>
   <li>Inside the box, stage by stage</li>
@@ -468,7 +598,162 @@
   [pSel, qSel].forEach(s => s.addEventListener("change", () => { fillE(); update(); }));
   eSel.addEventListener("change", update);
   msg.addEventListener("input", update);
-  fillE(); update();
+  function shareKey() {
+    const p = +pSel.value, q = +qSel.value;
+    window.lessonKey = p === q ? null : { p, q, n: p * q };
+    document.dispatchEvent(new Event("lessonkey"));
+  }
+  [pSel, qSel].forEach(s => s.addEventListener("change", shareKey));
+  fillE(); update(); shareKey();
+})();
+
+/* ---------- section 2: the period gives the factors ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const modpow = (b, e, n) => { let r = 1; b %= n; while (e > 0) { if (e & 1) r = r * b % n; b = b * b % n; e = Math.floor(e / 2); } return r; };
+  const NS = [15, 21, 33, 35, 39, 51, 55, 77, 91, 143];
+  const nSel = $("n2"), aSel = $("a2");
+  let tally = { tried: 0, worked: 0 };
+
+  function nOptions() {
+    const keep = nSel.value, key = window.lessonKey;
+    let html = NS.map(n => `<option value="${n}">${n}</option>`).join("");
+    if (key) html += `<option value="key">my key (section 1): ${key.n}</option>`;
+    nSel.innerHTML = html;
+    nSel.value = [...nSel.options].some(o => o.value === keep) ? keep : "15";
+  }
+  const N = () => nSel.value === "key" ? window.lessonKey.n : +nSel.value;
+
+  function aOptions(prefer) {
+    const n = N(), keep = prefer ?? +aSel.value;
+    let html = "";
+    for (let a = 2; a <= n - 2; a++) html += `<option value="${a}">${a}${gcd(a, n) > 1 ? "  (shares a factor)" : ""}</option>`;
+    aSel.innerHTML = html;
+    const def = n === 15 ? 7 : 2;
+    aSel.value = (keep >= 2 && keep <= n - 2) ? keep : def;   // pass prefer = 0 to reset to the default
+  }
+
+  function period(a, n) { let x = a % n, r = 1; while (x !== 1) { x = x * a % n; r++; } return r; }
+
+  function euclid(a, b) {          // lines of Euclid's algorithm for gcd(a, b), a >= b
+    const lines = [];
+    while (b) { lines.push(`${a} = ${Math.floor(a / b)} × ${b} + ${a % b}`); [a, b] = [b, a % b]; }
+    return { g: a, lines };
+  }
+
+  function drawClock(cycle, n, a) {
+    const svg = $("clock"), cx = 150, cy = 150, R = 112, r = cycle.length;
+    const pts = cycle.map((v, k) => { const t = -Math.PI / 2 + 2 * Math.PI * k / r; return [cx + R * Math.cos(t), cy + R * Math.sin(t)]; });
+    let h = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)"/>`;
+    if (r <= 40) pts.forEach((P, k) => {
+      const Q = pts[(k + 1) % r], dx = Q[0] - P[0], dy = Q[1] - P[1], L = Math.hypot(dx, dy) || 1, s = Math.min(10, L / 3);
+      h += `<line x1="${P[0] + dx / L * s}" y1="${P[1] + dy / L * s}" x2="${Q[0] - dx / L * s}" y2="${Q[1] - dy / L * s}" stroke="var(--accent)" stroke-width="1.2" opacity=".55"/>`;
+    });
+    const big = r <= 16, rad = r <= 24 ? 9 : r <= 40 ? 5 : 3.5;
+    pts.forEach((P, k) => {
+      const v = cycle[k], one = v === 1;
+      h += `<g class="pt" data-k="${k}"><circle cx="${P[0]}" cy="${P[1]}" r="${big ? 14 : rad}" fill="${one ? "var(--accent)" : "var(--surface)"}" stroke="var(--accent)" stroke-width="1.5"/>`;
+      if (big) h += `<text x="${P[0]}" y="${P[1] + 4}" text-anchor="middle" style="${one ? "fill:#fff;font-weight:600" : ""}">${v}</text>`;
+      h += `</g>`;
+    });
+    h += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" style="font-size:22px;font-weight:600">r = ${r}</text>`;
+    h += `<text x="${cx}" y="${cy + 16}" text-anchor="middle" class="lbl">steps to get back to 1</text>`;
+    svg.innerHTML = h;
+    svg.querySelectorAll(".pt").forEach(g => g.addEventListener("mouseenter", () => {
+      const k = +g.dataset.k;
+      $("clock-info").innerHTML = k === 0 ? `start: a<sup>0</sup> = 1 (also a<sup>${r}</sup> ≡ 1, the cycle closes)`
+        : `a<sup>${k}</sup> = ${a}<sup>${k}</sup> ≡ <b>${cycle[k]}</b> (mod ${n})` + (k + 1 < r ? ` → × ${a} → ${cycle[k + 1]}` : ` → × ${a} → back to 1`);
+    }));
+    $("clock-info").textContent = r <= 16 ? "Hover a point." : "Hover a point (labels hidden: the cycle is long).";
+  }
+
+  function drawSeq(a, n, r) {
+    const svg = $("seq"), K = Math.min(Math.max(3 * r, 24), 120);
+    const x0 = 34, x1 = 430, y0 = 200, y1 = 14, X = k => x0 + (x1 - x0) * k / K, Y = v => y0 - (y0 - y1) * v / n;
+    let h = `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="var(--border)"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="var(--border)"/>`;
+    h += `<text x="${x0 - 6}" y="${Y(n) + 4}" text-anchor="end" class="lbl">${n}</text><text x="${x0 - 6}" y="${y0 + 4}" text-anchor="end" class="lbl">0</text>`;
+    for (let k = 0; k <= K; k += r) h += `<line x1="${X(k)}" y1="${y1}" x2="${X(k)}" y2="${y0}" stroke="var(--accent)" stroke-dasharray="3 3" opacity=".45"/>`;
+    let path = "", dots = "";
+    for (let k = 0; k <= K; k++) {
+      const v = modpow(a, k, n);
+      path += `${k ? "L" : "M"}${X(k)} ${Y(v)} `;
+      dots += `<circle class="pt" data-k="${k}" data-v="${v}" cx="${X(k)}" cy="${Y(v)}" r="${K > 60 ? 2.4 : 3.4}" fill="${v === 1 ? "var(--accent)" : "var(--text)"}"/>`;
+    }
+    h += `<path d="${path}" fill="none" stroke="var(--muted)" stroke-width="1" opacity=".6"/>` + dots;
+    h += `<text x="${x1}" y="${y0 + 18}" text-anchor="end" class="lbl">k →  (dashed lines every r = ${r} steps)</text>`;
+    svg.innerHTML = h;
+    svg.querySelectorAll(".pt").forEach(c => c.addEventListener("mouseenter", () => {
+      $("seq-info").innerHTML = `k = ${c.dataset.k}: &nbsp;${a}<sup>${c.dataset.k}</sup> mod ${n} = <b>${c.dataset.v}</b>`;
+    }));
+    $("seq-info").textContent = "The pattern repeats every r steps. Hover a dot.";
+  }
+
+  const set = (id, html) => { $(id).innerHTML = html; };
+
+  function update() {
+    const n = N(), a = +aSel.value, g = gcd(a, n), res = $("s2-result");
+    if (g > 1) {
+      ["clock", "seq"].forEach(id => $(id).innerHTML = "");
+      set("clock-info", ""); set("seq-info", "");
+      ["s2-r", "s2-even", "s2-x", "s2-m1", "s2-f"].forEach(id => set(id, "–"));
+      ["s2-r-d", "s2-even-d", "s2-x-d", "s2-m1-d", "s2-f-d"].forEach(id => set(id, "Not needed: see below."));
+      res.className = "banner lucky";
+      res.innerHTML = `<b>Lucky pick.</b> a = ${a} shares a factor with n: gcd(${a}, ${n}) = <b>${g}</b>, so ${n} = ${g} × ${n / g} immediately. ` +
+        `Its powers never come back to 1, so there's no period. For real keys this almost never happens, but it's a valid shortcut.`;
+      return { ok: true };
+    }
+    const r = period(a, n), cycle = [];
+    for (let k = 0; k < r; k++) cycle.push(modpow(a, k, n));
+    drawClock(cycle, n, a); drawSeq(a, n, r);
+
+    const shown = cycle.slice(1, 13).map((v, i) => `${a}<sup>${i + 1}</sup> ≡ ${v}`).join(", ");
+    set("s2-r", `r = ${r}`);
+    set("s2-r-d", `${shown}${r > 12 ? ", …" : ""}${r <= 12 ? "" : ""}<br>${a}<sup>${r}</sup> ≡ 1 &nbsp;→&nbsp; <b>r = ${r}</b>`);
+
+    const fail = (msg) => { res.className = "banner bad"; res.innerHTML = msg; return { ok: false }; };
+    if (r % 2) {
+      set("s2-even", "no ✗"); set("s2-even-d", `r = ${r} is odd: there is no "half of r".`);
+      ["s2-x", "s2-m1", "s2-f"].forEach(id => set(id, "–")); ["s2-x-d", "s2-m1-d", "s2-f-d"].forEach(id => set(id, "Stopped at step 2."));
+      $("s2-why-example").textContent = "";
+      return fail(`<b>This a doesn't work:</b> its period r = ${r} is odd. Try another a.`);
+    }
+    set("s2-even", "yes ✓"); set("s2-even-d", `r = ${r} is even, half of it is ${r / 2}.`);
+    const x = modpow(a, r / 2, n);
+    set("s2-x", `x = ${x}`); set("s2-x-d", `x = a<sup>r/2</sup> mod n = ${a}<sup>${r / 2}</sup> mod ${n} = <b>${x}</b>`);
+    if (x === n - 1) {
+      set("s2-m1", "x = −1 ✗"); set("s2-m1-d", `x = ${x} = ${n} − 1, which is −1 mod ${n}.`);
+      set("s2-f", "–"); set("s2-f-d", "Stopped at step 4.");
+      $("s2-why-example").textContent = "";
+      return fail(`<b>This a doesn't work:</b> half-way around the cycle it lands on ${x} = −1 (mod ${n}). Try another a.`);
+    }
+    set("s2-m1", "OK ✓"); set("s2-m1-d", `x = ${x}, and −1 mod ${n} would be ${n - 1}. Different, so continue.`);
+    const e1 = euclid(n, x - 1), e2 = euclid(n, x + 1), p = e1.g, q = e2.g;
+    set("s2-f", `${n} = ${p} × ${q}`);
+    set("s2-f-d", `gcd(x − 1, n) = gcd(${x - 1}, ${n}):<br>&nbsp; ${e1.lines.join("<br>&nbsp; ")}<br>&nbsp; → <b>${p}</b><br>` +
+                  `gcd(x + 1, n) = gcd(${x + 1}, ${n}):<br>&nbsp; ${e2.lines.join("<br>&nbsp; ")}<br>&nbsp; → <b>${q}</b>`);
+    $("s2-why-example").innerHTML = `With these numbers: ${a}<sup>${r}</sup> − 1 = (${x} − 1)(${x} + 1) = ${x - 1} × ${x + 1} (mod ${n}); ` +
+      `${p} divides ${x - 1} and ${q} divides ${x + 1}.`;
+    res.className = "banner good";
+    res.innerHTML = `<b>Factored!</b> Using only the period r = ${r} of a = ${a}: &nbsp;<b>${n} = ${p} × ${q}</b>.`;
+    return { ok: true };
+  }
+
+  $("rand2").addEventListener("click", () => {
+    const n = N(), a = 2 + Math.floor(Math.random() * (n - 3));
+    aSel.value = a;
+    const { ok } = update();
+    tally.tried++; if (ok) tally.worked++;
+    $("tally").textContent = `Random tries for n = ${n}: worked ${tally.worked} out of ${tally.tried}.`;
+  });
+  nSel.addEventListener("change", () => { aOptions(0); tally = { tried: 0, worked: 0 }; $("tally").textContent = ""; update(); });
+  aSel.addEventListener("change", update);
+  document.addEventListener("lessonkey", () => {
+    const was = nSel.value; nOptions();
+    if (was === "key") { if (window.lessonKey) { nSel.value = "key"; } aOptions(0); update(); }
+  });
+
+  nOptions(); aOptions(7); update();
 })();
 </script>
 </body>

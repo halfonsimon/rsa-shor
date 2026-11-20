@@ -54,6 +54,27 @@ window.GLOSSARY = {
     long: "d is the inverse of e modulo φ(n): e × d ≡ 1 (mod φ(n)). Computing it requires φ(n), " +
           "and computing φ(n) requires the primes p and q. So whoever factors n can compute d.",
   },
+  period: {
+    title: "Period (order) r",
+    short: "The smallest r > 0 with a^r ≡ 1 (mod n): how many multiplications by a it takes to get back to 1.",
+    long: "Example: a = 7, n = 15 gives 7, 4, 13, 1, so r = 4. After that the powers repeat the same cycle " +
+          "forever: a^(k + r) ≡ a^k. The period exists whenever a shares no factor with n, and it always " +
+          "divides φ(n). Shor's algorithm is, at its heart, a fast way to find r.",
+  },
+  gcd: {
+    title: "gcd (greatest common divisor)",
+    short: "The largest number that divides both. gcd(12, 15) = 3. gcd(8, 15) = 1.",
+    long: "Euclid's algorithm computes it fast: replace (a, b) by (b, a mod b) until the remainder is 0; " +
+          "the last non-zero remainder is the gcd. Example: gcd(15, 3): 15 = 5 × 3 + 0, so it is 3. " +
+          "The number of steps grows only with the number of digits, so it is fast even for 2048-bit numbers.",
+  },
+  diffSquares: {
+    title: "Difference of squares",
+    short: "X² − 1 = (X − 1)(X + 1). Example: 16 − 1 = 15 = 3 × 5.",
+    long: "With X = a^(r/2), the number a^r − 1 splits into two brackets, (a^(r/2) − 1)(a^(r/2) + 1). " +
+          "n divides the product, but (if the checks pass) neither bracket alone, so each of n's two primes " +
+          "must sit in a different bracket.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
