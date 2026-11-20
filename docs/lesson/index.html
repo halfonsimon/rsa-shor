@@ -116,19 +116,15 @@
   .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
 
   /* section 3: factory line */
-  .line { position: relative; display: grid; grid-template-columns: auto 30px minmax(0,1fr) 30px minmax(0,1fr) 30px minmax(0,1fr) 30px auto;
-          align-items: stretch; margin: 14px 0 0; padding-bottom: 64px; }
-  @media (max-width: 760px) { .line { grid-template-columns: 1fr; gap: 8px; padding-bottom: 0; } .line .gap, .pipes, .token, .ret-label { display: none; } }
-  .pipes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
-  .ret-label { position: absolute; z-index: 2; font-size: 12.5px; color: var(--muted); background: var(--surface);
-               padding: 0 8px; transform: translate(-50%, -50%); white-space: nowrap; }
-  .endpt { align-self: end; margin-bottom: 6px; position: relative; z-index: 2;
-           font-family: var(--mono); font-size: 14px; background: var(--soft); border-radius: 999px;
+  .line { position: relative; display: grid; grid-template-columns: auto 26px minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr) 26px auto;
+          align-items: center; margin: 14px 0 0; }
+  @media (max-width: 760px) { .line { grid-template-columns: 1fr; gap: 8px; } .line .arrow, .line .ret { display: none; } }
+  .endpt { font-family: var(--mono); font-size: 14px; background: var(--soft); border-radius: 999px;
            padding: 6px 12px; white-space: nowrap; text-align: center; min-width: 74px; transition: background .3s; }
-  .endpt.done { background: color-mix(in srgb, var(--good) 22%, var(--surface)); }
+  .endpt.done { background: color-mix(in srgb, var(--good) 18%, transparent); }
   .arrow { text-align: center; color: var(--muted); font-size: 18px; }
-  .station { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 46px;
-             cursor: default; transition: border-color .2s, box-shadow .2s; }
+  .station { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+             min-height: 118px; cursor: default; transition: border-color .2s, box-shadow .2s; }
   .station:hover, .station.hovered { border-color: var(--accent); }
   .station .st-title { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
   .station .st-sub { color: var(--muted); font-size: 12.5px; }
@@ -138,6 +134,10 @@
   .station.box { background: #26262a; border-color: #26262a; color: #f1f0ec; }
   .station.box .st-sub, .station.box .io span { color: #b9b7b0; }
   .station.box:hover, .station.box.hovered, .station.box.active { border-color: var(--accent); }
+  .ret { grid-column: 3 / 8; height: 30px; margin: 6px 12% 0; border: 1.5px dashed var(--muted); border-top: none;
+         border-radius: 0 0 14px 14px; position: relative; opacity: .7; }
+  .ret span { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); background: var(--surface);
+              padding: 0 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
   .token { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
            font: 600 12px/30px system-ui, sans-serif; text-align: center; z-index: 3; pointer-events: none;
            transition: left .55s ease, top .55s ease, background .3s; opacity: 0; }
@@ -502,25 +502,24 @@
 
   <div class="line" id="line">
     <div class="endpt" id="ep-in">n = 15</div>
-    <div class="gap"></div>
+    <div class="arrow">→</div>
     <div class="station" id="st1" data-panel="dp1" tabindex="0">
       <div class="st-title">Classic part 1</div><div class="st-sub">choose a</div>
       <div class="io"><span>in:</span> <b id="io1-in">n</b><br><span>out:</span> <b id="io1-out">–</b></div>
     </div>
-    <div class="gap"></div>
+    <div class="arrow">→</div>
     <div class="station box" id="st2" data-panel="dp2" tabindex="0">
       <div class="st-title">Quantum black box</div><div class="st-sub">measure once</div>
       <div class="io"><span>in:</span> <b id="io2-in">a, n</b><br><span>out:</span> <b id="io2-out">–</b></div>
     </div>
-    <div class="gap"></div>
+    <div class="arrow">→</div>
     <div class="station" id="st3" data-panel="dp3" tabindex="0">
       <div class="st-title">Classic part 2</div><div class="st-sub">y → r → p, q</div>
       <div class="io"><span>in:</span> <b id="io3-in">y</b><br><span>out:</span> <b id="io3-out">–</b></div>
     </div>
-    <div class="gap"></div>
+    <div class="arrow">→</div>
     <div class="endpt" id="ep-out">?</div>
-    <svg class="pipes" id="pipes" aria-hidden="true"></svg>
-    <div class="ret-label" id="ret-label">rejected: back to part 1 with a new a</div>
+    <div class="ret" id="ret"><span>rejected: back to part 1 with a new a</span></div>
     <div class="token" id="token"></div>
   </div>
 
@@ -941,41 +940,23 @@
     $("hist").innerHTML = h;
   }
 
-  // ---- pipes and token: the token travels inside a pipe that runs along the bottom of each station,
-  //      below the text, so it never covers the numbers ----
-  let G = null;                                   // pipe geometry, recomputed on resize
-  function geometry() {
-    const L = line.getBoundingClientRect(), rel = el => { const R = el.getBoundingClientRect();
-      return { l: R.left - L.left, r: R.right - L.left, t: R.top - L.top, b: R.bottom - L.top, cx: R.left - L.left + R.width / 2, cy: R.top - L.top + R.height / 2 }; };
-    const s1 = rel($("st1")), s2 = rel($("st2")), s3 = rel($("st3")), i = rel($("ep-in")), o = rel($("ep-out"));
-    const lane = s1.b - 20;                       // pipe centre line, inside the bottom of the stations
-    const ret = s1.b + 34;                        // return pipe, under the stations
-    return { s1, s2, s3, i, o, lane, ret };
+  // ---- token animation ----
+  function center(el) {
+    const L = line.getBoundingClientRect(), R = el.getBoundingClientRect();
+    return [R.left - L.left + R.width / 2 - 15, R.top - L.top + R.height / 2 - 15];
   }
-  function drawPipes() {
-    G = geometry(); const { s1, s3, i, o, lane, ret } = G, W = 18;
-    const main = `M ${i.cx} ${lane} H ${o.cx}`;
-    const back = `M ${s3.cx} ${lane} V ${ret} H ${s1.cx} V ${lane}`;
-    $("pipes").innerHTML =
-      `<path d="${back}" fill="none" stroke="var(--border)" stroke-width="${W}" stroke-linejoin="round" opacity=".55"/>` +
-      `<path d="${back}" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 4"/>` +
-      `<path d="${main}" fill="none" stroke="var(--accent)" stroke-width="${W + 2}" stroke-linecap="round" opacity=".18"/>` +
-      `<path d="${main}" fill="none" stroke="var(--accent-soft)" stroke-width="${W - 2}" stroke-linecap="round" opacity=".55"/>`;
-    const lab = $("ret-label"); lab.style.left = (s1.cx + s3.cx) / 2 + "px"; lab.style.top = ret + "px";
+  async function moveTo(el, label) {
+    const [x, y] = center(el); if (label !== undefined) token.textContent = label;
+    token.style.left = x + "px"; token.style.top = y + "px"; await sleep(600);
   }
-  window.addEventListener("resize", drawPipes);
-  const place = (x, y) => { token.style.left = x - 15 + "px"; token.style.top = y - 15 + "px"; };
-  async function moveTo(el, label) {             // along the pipe to the centre of a station / end point
-    if (!G) drawPipes();
-    const R = el.getBoundingClientRect(), L = line.getBoundingClientRect();
-    if (label !== undefined) token.textContent = label;
-    place(R.left - L.left + R.width / 2, G.lane); await sleep(600);
-  }
-  async function goBack() {                       // down into the return pipe, left, back up into part 1
-    if (!G) drawPipes();
-    place(G.s3.cx, G.ret); await sleep(420);
-    place(G.s1.cx, G.ret); await sleep(650);
-    place(G.s1.cx, G.lane); await sleep(420);
+  async function goBack() {
+    const L = line.getBoundingClientRect(), R = $("ret").getBoundingClientRect();
+    const yb = R.bottom - L.top - 15;
+    const [x3] = center($("st3")), [x1, y1] = center($("st1"));
+    if (getComputedStyle($("ret")).display === "none") { await moveTo($("st1")); return; }
+    token.style.top = yb + "px"; await sleep(450);
+    token.style.left = x1 + "px"; await sleep(600);
+    token.style.top = y1 + "px"; await sleep(450);
   }
   const activate = id => document.querySelectorAll(".station").forEach(s => s.classList.toggle("active", s.id === id));
 
@@ -997,7 +978,7 @@
       $("io2-out").textContent = "skipped"; $("io3-in").textContent = "–"; $("io3-out").textContent = "skipped";
       $("d2").textContent = "Skipped: part 1 already found a factor."; $("d3").textContent = "Skipped: part 1 already found a factor."; $("hist").innerHTML = "";
       token.classList.add("ok"); activate(null); await moveTo($("ep-out"), "✓");
-      $("ep-out").textContent = `${n} = ${g} × ${n / g}`; $("ep-out").classList.add("done"); token.classList.remove("show"); drawPipes();
+      $("ep-out").textContent = `${n} = ${g} × ${n / g}`; $("ep-out").classList.add("done"); token.classList.remove("show");
       log(`run ${runNo}: a = ${a} shares a factor with n → <span class="ok">${n} = ${g} × ${n / g} (lucky)</span>`);
       return true;
     }
@@ -1034,7 +1015,7 @@
     $("d3").innerHTML = `${cf}<br>${cand}, check: ${a}<sup>${rr}</sup> ≡ 1 (mod ${n}) ✓<br>r even ✓, x = ${a}<sup>${rr / 2}</sup> mod ${n} = ${x} ≠ −1 ✓<br>` +
                         `gcd(${x - 1}, ${n}) = <b>${p1}</b>, gcd(${x + 1}, ${n}) = <b>${p2}</b>`;
     token.classList.add("ok"); activate(null); await moveTo($("ep-out"), "✓");
-    $("ep-out").textContent = `${n} = ${p1} × ${p2}`; $("ep-out").classList.add("done"); token.classList.remove("show"); drawPipes();
+    $("ep-out").textContent = `${n} = ${p1} × ${p2}`; $("ep-out").classList.add("done"); token.classList.remove("show");
     log(`run ${runNo}: a = ${a}, y = ${y}, y/2^m ≈ ${s}/${q} → r = ${rr} → <span class="ok">${n} = ${p1} × ${p2}</span>`);
     return true;
   }
@@ -1046,7 +1027,6 @@
     $("io1-in").textContent = `n = ${n}`; $("io1-out").textContent = "–"; $("io2-out").textContent = "–";
     $("io3-in").textContent = "y"; $("io3-out").textContent = "–";
     ["d1", "d2", "d3"].forEach(id => $(id).textContent = "No run yet."); $("hist").innerHTML = "";
-    requestAnimationFrame(drawPipes);
     $("d2-m").innerHTML = `here n has ${bits(n)} bits, so m = ${m} and 2<sup>m</sup> = ${(2 ** m).toLocaleString("en-US")}`;
   }
 
@@ -1083,7 +1063,7 @@
     detail.addEventListener("mouseleave", close);
   })();
 
-  nOptions(); reset(); requestAnimationFrame(drawPipes);
+  nOptions(); reset();
 })();
 </script>
 </body>
