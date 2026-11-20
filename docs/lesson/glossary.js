@@ -184,6 +184,13 @@ window.GLOSSARY = {
           "Example: (|0⟩|0⟩ + |1⟩|1⟩)/√2. It is created only by gates that act on several qubits together, where " +
           "one qubit controls what happens to another. Superposition alone, even of many qubits, is not entanglement.",
   },
+  hadamard: {
+    title: "Hadamard gate H",
+    short: "H = (1/√2)[[1, 1], [1, −1]]: H|0⟩ = (|0⟩ + |1⟩)/√2 and H|1⟩ = (|0⟩ − |1⟩)/√2.",
+    long: "The columns of the matrix are the images of |0⟩ and |1⟩. H is unitary, and its own inverse (H·H = I), " +
+          "so applying it twice changes nothing. On m qubits, H applied to each one is the 2^m × 2^m matrix " +
+          "H⊗…⊗H, with all entries ±1/√2^m; applied to |0…0⟩ it gives the equal superposition of every number.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",

@@ -791,7 +791,7 @@
     That keeps the total probability at 1 and makes every step reversible. Because it is a matrix, it is
     <b>linear</b>: on a mix of states it acts on each part separately.</div>
       <div class="mini mono" style="font-size:13px">
-      H = (1/√2) [[1, 1], [1, −1]] &nbsp; (the Hadamard gate)<br>
+      H = (1/√2) [[1, 1], [1, −1]] &nbsp; (the <span class="term" data-term="hadamard">Hadamard gate</span>)<br>
       H|0⟩ = (|0⟩ + |1⟩)/√2, &nbsp;H|1⟩ = (|0⟩ − |1⟩)/√2
     </div>
     </div>
@@ -846,7 +846,7 @@
 <svg class="circuit" id="circ-2" viewBox="0 0 680 190" role="img" aria-label="The circuit so far: registers and Hadamards"></svg>
 
 <p>
-  A Hadamard gate is applied to each of the m counting qubits. The bottom register is not touched. Each Hadamard turns its qubit
+  A <span class="term" data-term="hadamard">Hadamard gate</span> is applied to each of the m counting qubits. The bottom register is not touched. Each Hadamard turns its qubit
   from |0⟩ into an equal mix (|0⟩ + |1⟩)/√2, and together they put the top register into an equal
   <span class="term" data-term="superposition">superposition</span> of every number k from 0 to 2<sup>m</sup> − 1.
 </p>
@@ -873,8 +873,26 @@
   <details>
     <summary>The math</summary>
     <div class="body">
-      <p>One Hadamard: H|0⟩ = (|0⟩ + |1⟩)/√2. Applied to every qubit of the top register, the tensor product expands into every
-         combination of bits, which is every number k. With 2 qubits you can see the binary counting:</p>
+      <p><b>One qubit: two ways to write the same gate.</b> As a matrix, and as what it does to the basis states.
+         The columns of the matrix are exactly the images of |0⟩ and |1⟩:</p>
+      <div class="formula">H = (1/√2) [[1, 1], [1, −1]] &nbsp;⟺&nbsp; H|0⟩ = (|0⟩ + |1⟩)/√2, &nbsp;H|1⟩ = (|0⟩ − |1⟩)/√2</div>
+      <p>It is unitary: H is real and symmetric, so H<sup>†</sup> = H, and H·H = I. Applying it twice undoes it.</p>
+      <p><b>Several qubits: the tensor product.</b> Applying H to each of m qubits is the matrix H<sup>⊗m</sup> = H ⊗ H ⊗ … ⊗ H
+         (the Kronecker product): every entry of one copy is multiplied by a whole copy of the next. For two qubits:</p>
+      <div class="formula" style="white-space:pre;line-height:1.5">H = (1/√2) ┌ 1   1 ┐        H ⊗ H = ½ ┌ 1   1   1   1 ┐
+           └ 1  −1 ┘                  │ 1  −1   1  −1 │
+                                      │ 1   1  −1  −1 │
+                                      └ 1  −1  −1   1 ┘</div>
+      <p>In general H<sup>⊗m</sup> is a 2<sup>m</sup> × 2<sup>m</sup> matrix whose entries are all ±1/√2<sup>m</sup>: the entry in row k,
+         column j is (−1)<sup>j·k</sup>/√2<sup>m</sup>, where j·k counts the bit positions where both j and k have a 1.
+         The starting state |0…0⟩ picks out column 0, where every sign is +, which is why the result is an <i>equal</i> superposition.</p>
+      <div class="mini" style="margin:8px 0">
+        <label style="font-size:13px;color:var(--muted)">Signs of H<sup>⊗m</sup> for m = <select id="hm-m"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        <svg id="hm-grid" style="width:100%;max-width:300px;height:auto;display:block;margin-top:6px" role="img" aria-label="Sign pattern of the Hadamard matrix"></svg>
+        <span class="note">Blue = +, red = −. Column 0 (outlined) is what |0…0⟩ picks out: all +.</span>
+      </div>
+      <p><b>The same result without matrices.</b> Expanding the tensor product of the m single-qubit states gives every combination of bits,
+         which is every number k. With 2 qubits you can see the binary counting:</p>
       <div class="formula">(|0⟩ + |1⟩)/√2 ⊗ (|0⟩ + |1⟩)/√2 = ½ (|00⟩ + |01⟩ + |10⟩ + |11⟩) = ½ (|0⟩ + |1⟩ + |2⟩ + |3⟩)</div>
       <p>With m qubits, and including the untouched bottom register:</p>
       <div class="formula">H<sup>⊗m</sup>|0⟩ ⊗ |1⟩ = 2<sup>−m/2</sup> Σ<sub>k=0</sub><sup>2<sup>m</sup>−1</sup> |k⟩ |1⟩</div>
@@ -1712,6 +1730,19 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     drawAmpBars($("s52-bars"), [...Array(M).keys()].map(k => k < live ? amp : 0), { max: 1 });
     drawJoint($("s52-grid"), [...Array(live).keys()].map(k => ({ k, b: 1, amp })), $("s52-info"));
   }
+
+  // Hadamard sign grid in the 5.2 math fold
+  function hmGrid() {
+    const m = +$("hm-m").value, D = 2 ** m, c = 280 / D;
+    const bitdot = (j, k) => { let x = j & k, n = 0; while (x) { n += x & 1; x >>= 1; } return n; };
+    let h = "";
+    for (let k = 0; k < D; k++) for (let j = 0; j < D; j++)
+      h += `<rect x="${j * c}" y="${k * c}" width="${c - 1}" height="${c - 1}" fill="${bitdot(j, k) % 2 ? "var(--bad)" : "var(--accent)"}" opacity=".8"/>`;
+    h += `<rect x="0" y="0" width="${c - 1}" height="${D * c - 1}" fill="none" stroke="var(--text)" stroke-width="2"/>`;
+    $("hm-grid").setAttribute("viewBox", `-2 -2 ${D * c + 4} ${D * c + 4}`); $("hm-grid").innerHTML = h;
+  }
+  $("hm-m").addEventListener("change", hmGrid); hmGrid();
+
   $("s52-j").addEventListener("input", s52);
   document.addEventListener("s5change", s52);
   drawCircuit($("circ-2"), 2);
