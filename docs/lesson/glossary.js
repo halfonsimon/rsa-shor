@@ -191,6 +191,27 @@ window.GLOSSARY = {
           "so applying it twice changes nothing. On m qubits, H applied to each one is the 2^m × 2^m matrix " +
           "H⊗…⊗H, with all entries ±1/√2^m; applied to |0…0⟩ it gives the equal superposition of every number.",
   },
+  permutation: {
+    title: "Permutation matrix",
+    short: "A matrix with exactly one 1 in every row and every column: it only reshuffles basis states.",
+    long: "Applied to a basis state, it returns another basis state, and no two inputs give the same output. Its columns " +
+          "are distinct basis vectors, hence orthonormal, so it is always unitary. \"Multiply by a mod N\" is a " +
+          "permutation of the numbers 0 … N − 1 exactly when a and N are coprime.",
+  },
+  controlled: {
+    title: "Controlled gate",
+    short: "A gate that acts on some qubits only when a control qubit is 1, and does nothing when it is 0.",
+    long: "If the control qubit is in a superposition, the gate acts in the branch where it is 1 and not in the branch " +
+          "where it is 0. That makes the two qubits' states depend on each other: controlled gates are how " +
+          "entanglement is created. Controlled-U^k uses each counting qubit as the control of one multiplication.",
+  },
+  repeatedSquaring: {
+    title: "Repeated squaring",
+    short: "Computing a, a², a⁴, a⁸, … mod N by squaring the previous value each time.",
+    long: "Each step is one multiplication, so a^(2^j) mod N for j = 0 … m − 1 takes only m multiplications, even when " +
+          "2^j is huge. Combining them according to the binary digits of k gives a^k mod N quickly. RSA uses the same " +
+          "trick to compute m^e mod n.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
