@@ -170,6 +170,20 @@ window.GLOSSARY = {
           "qubits has 2^(m+L) basis states, one for every combination. States that can't be written as a product " +
           "of parts are called entangled.",
   },
+  superposition: {
+    title: "Superposition",
+    short: "A state that is a mix of several basis states at once, such as (|0⟩ + |1⟩)/√2.",
+    long: "A register in superposition holds several numbers at the same time, each with its own amplitude. " +
+          "A measurement returns only one of them, at random. The point of a quantum algorithm is to make the " +
+          "amplitudes interfere before measuring, so that the useful answers become likely.",
+  },
+  entanglement: {
+    title: "Entanglement",
+    short: "A joint state that can't be written as (state of part A) ⊗ (state of part B).",
+    long: "In an entangled state the parts depend on each other: measuring one changes what the other can be. " +
+          "Example: (|0⟩|0⟩ + |1⟩|1⟩)/√2. It is created only by gates that act on several qubits together, where " +
+          "one qubit controls what happens to another. Superposition alone, even of many qubits, is not entanglement.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",

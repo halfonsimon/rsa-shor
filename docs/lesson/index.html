@@ -204,6 +204,13 @@
   @media (max-width: 700px) { .tpanel .tcard.show { grid-template-columns: 1fr; } }
   .tpanel .tcard h4 { grid-column: 1 / -1; margin: 0; }
   .tpanel .tcard .mini { margin-top: 0; }
+  .ampbars { width: 100%; height: auto; display: block; }
+  .ampbars text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  .twocol { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
+  @media (max-width: 760px) { .twocol { grid-template-columns: 1fr; } }
+  .qstate { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .qstate span { font-family: var(--mono); font-size: 12.5px; border: 1px solid var(--border); border-radius: 6px; padding: 3px 7px; background: var(--surface); }
+  .qstate span.h { border-color: var(--accent); background: var(--accent-soft); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
   .tcard h4 { margin: 0 0 6px; font-size: 15px; }
@@ -721,7 +728,7 @@
 <ol class="toc" start="0">
   <li><a href="#s5-0">Toolbox: the four ideas we need</a></li>
   <li><a href="#s5-1">The registers and the starting state</a></li>
-  <li class="soon">Hadamards: every k at once</li>
+  <li><a href="#s5-2">Hadamards: every k at once</a></li>
   <li class="soon">Controlled-U<sup>k</sup>: computing a<sup>k</sup> mod N</li>
   <li class="soon">Measuring the bottom register (optional)</li>
   <li class="soon">The inverse quantum Fourier transform</li>
@@ -833,6 +840,59 @@
 
 <div class="callout"><b>Common trip:</b> "|0⟩" is not the zero vector. It is the basis state for the number 0: a vector with a 1 in position 0
   and 0 everywhere else. A vector of all zeros has length 0 and is not a quantum state at all.</div>
+
+<!-- ---------------- 5.2 Hadamards ---------------- -->
+<h3 class="stage" id="s5-2"><span class="num">5.2</span>Hadamards: every k at once</h3>
+<svg class="circuit" id="circ-2" viewBox="0 0 680 190" role="img" aria-label="The circuit so far: registers and Hadamards"></svg>
+
+<p>
+  A Hadamard gate is applied to each of the m counting qubits. The bottom register is not touched. Each Hadamard turns its qubit
+  from |0⟩ into an equal mix (|0⟩ + |1⟩)/√2, and together they put the top register into an equal
+  <span class="term" data-term="superposition">superposition</span> of every number k from 0 to 2<sup>m</sup> − 1.
+</p>
+
+<div class="lab" id="s52-lab">
+  <h3>Apply the Hadamards one qubit at a time</h3>
+  <div class="controls">
+    <label style="flex:1;min-width:240px">Hadamards applied: <span class="mono" id="s52-jo"></span>
+      <input type="range" id="s52-j" min="0" max="4" step="1" value="0" style="width:100%"></label>
+  </div>
+  <div class="qstate" id="s52-q"></div>
+  <div class="mono" id="s52-count" style="font-size:13.5px;margin:6px 0 2px"></div>
+  <div class="twocol">
+    <div>
+      <div class="panel-title">Top register: amplitude of each k (the same total, spread thinner)</div>
+      <svg class="ampbars" id="s52-bars" viewBox="0 0 440 150" role="img" aria-label="Amplitude of each value of k"></svg>
+    </div>
+    <div class="joint">
+      <div class="panel-title">The whole system (rows k, columns b)</div>
+      <svg id="s52-grid" role="img" aria-label="Amplitude of every combination of the two registers"></svg>
+      <div class="hoverline" id="s52-info"></div>
+    </div>
+  </div>
+  <details>
+    <summary>The math</summary>
+    <div class="body">
+      <p>One Hadamard: H|0⟩ = (|0⟩ + |1⟩)/√2. Applied to every qubit of the top register, the tensor product expands into every
+         combination of bits, which is every number k. With 2 qubits you can see the binary counting:</p>
+      <div class="formula">(|0⟩ + |1⟩)/√2 ⊗ (|0⟩ + |1⟩)/√2 = ½ (|00⟩ + |01⟩ + |10⟩ + |11⟩) = ½ (|0⟩ + |1⟩ + |2⟩ + |3⟩)</div>
+      <p>With m qubits, and including the untouched bottom register:</p>
+      <div class="formula">H<sup>⊗m</sup>|0⟩ ⊗ |1⟩ = 2<sup>−m/2</sup> Σ<sub>k=0</sub><sup>2<sup>m</sup>−1</sup> |k⟩ |1⟩</div>
+      <p>Each k has amplitude 2<sup>−m/2</sup>, so probability 1/2<sup>m</sup>, and the 2<sup>m</sup> probabilities add up to 1.</p>
+    </div>
+  </details>
+  <details>
+    <summary>The code (eve/shor.py)</summary>
+    <div class="body">
+      <p>There is no separate line for this stage. The next stage computes a<sup>k</sup> mod N for <i>every</i> k in one numpy array,
+         which is exactly what this superposition makes possible: in the simulation, "all k at once" is an array with one entry per k.</p>
+    </div>
+  </details>
+</div>
+
+<div class="callout"><b>Common trip:</b> superposition is not entanglement. After the Hadamards the state is still
+  (top register) ⊗ |1⟩: only one column of the grid is lit, so knowing k tells you nothing new about b. Gates that act on one qubit
+  at a time can never entangle. And measuring now would be useless: you'd get one random k, with nothing learned about r.</div>
 </section>
 
 <!-- ====================================================================== -->
@@ -1626,6 +1686,36 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
                             `(${2 ** m} rows × ${2 ** L} columns). Only one has a non-zero amplitude:`;
     drawJoint($("s51-grid"), [{ k: 0, b: 1, amp: 1 }], $("s51-info"));
   }
+
+  // ---- 5.2 Hadamards ----
+  function drawAmpBars(svg, amps, opts = {}) {
+    const M = amps.length, W = 410, x0 = 26, y0 = 120, H = 100, mx = opts.max || Math.max(...amps.map(Math.abs), 1e-9), bw = W / M;
+    let h = `<line x1="${x0}" y1="${y0}" x2="${x0 + W}" y2="${y0}" stroke="var(--border)"/>`;
+    amps.forEach((a, k) => { const hh = Math.abs(a) / mx * H;
+      if (hh > 0.2) h += `<rect x="${x0 + k * bw + bw * 0.12}" y="${y0 - hh}" width="${Math.max(bw * 0.76, 0.8)}" height="${hh}" rx="1" fill="${opts.color || "var(--accent)"}"/>`; });
+    h += `<text x="${x0}" y="${y0 + 16}">k = 0</text><text x="${x0 + W}" y="${y0 + 16}" text-anchor="end">k = ${M - 1}</text>`;
+    if (opts.max) h += `<line x1="${x0}" y1="${y0 - H}" x2="${x0 + W}" y2="${y0 - H}" stroke="var(--border)" stroke-dasharray="3 3"/>` +
+                       `<text x="${x0 - 4}" y="${y0 - H + 4}" text-anchor="end">${opts.max}</text><text x="${x0 - 4}" y="${y0 + 4}" text-anchor="end">0</text>`;
+    if (opts.label) h += `<text x="${x0}" y="12">${opts.label}</text>`;
+    svg.innerHTML = h;
+  }
+  function s52() {
+    const m = S5.m, M = 2 ** m, sl = $("s52-j");
+    sl.max = m; if (+sl.value > m) sl.value = m;
+    const j = +sl.value, live = 2 ** j;                      // H on the lowest j qubits: k = 0 .. 2^j - 1 are live
+    $("s52-jo").textContent = `${j} of ${m}`;
+    $("s52-q").innerHTML = [...Array(m).keys()].reverse().map(q => q < j
+      ? `<span class="h" title="qubit ${q}">q${q}: (|0⟩+|1⟩)/√2</span>` : `<span title="qubit ${q}">q${q}: |0⟩</span>`).join("");
+    const amp = 1 / Math.sqrt(live);
+    $("s52-count").innerHTML = `${j} gate${j === 1 ? "" : "s"} → ${live} value${live === 1 ? "" : "s"} of k, each with amplitude 1/√${live} = ${amp.toFixed(3)} ` +
+                               `(probability ${(1 / live).toFixed(live > 64 ? 5 : 3)})`;
+    drawAmpBars($("s52-bars"), [...Array(M).keys()].map(k => k < live ? amp : 0), { max: 1 });
+    drawJoint($("s52-grid"), [...Array(live).keys()].map(k => ({ k, b: 1, amp })), $("s52-info"));
+  }
+  $("s52-j").addEventListener("input", s52);
+  document.addEventListener("s5change", s52);
+  drawCircuit($("circ-2"), 2);
+
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
   document.addEventListener("s5change", s51);
   readPick();
