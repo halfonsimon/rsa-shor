@@ -1838,24 +1838,38 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   let pulse = null;                                              // { q, t0 } while a pulse is travelling
   const WX0 = 96, WH = 270, WX1 = 520, ROW = 34;
   function drawWires(j, pulseX = null, pulseQ = null) {
-    const m = S5.m, svg = $("s52-wires"), H = (m + 1) * ROW + 30;
+    // up to 6 counting qubits: one wire each; more than 6: q0, q1, q2, a "⋮" row for the middle ones, and q(m-1)
+    const m = S5.m, svg = $("s52-wires");
+    const rows = m <= 6 ? [...Array(m).keys()].map(q => ({ qs: [q] }))
+      : [{ qs: [0] }, { qs: [1] }, { qs: [2] }, { qs: [...Array(m - 4).keys()].map(i => i + 3), dots: true }, { qs: [m - 1] }];
+    const H = (rows.length + 1) * ROW + (m > 6 ? 58 : 40);
     svg.setAttribute("viewBox", `0 0 680 ${H}`);
     let h = "";
-    for (let q = 0; q < m; q++) {
-      const y = 20 + q * ROW, done = q < j && pulseQ !== q;
-      h += `<text x="8" y="${y + 5}">q<tspan dy="4" style="font-size:10px">${q}</tspan><tspan dy="-4">: |0⟩</tspan></text>`;
-      h += `<line x1="${WX0}" y1="${y}" x2="${WH - 20}" y2="${y}" stroke="var(--muted)" stroke-width="2"/>`;
+    rows.forEach((row, i) => {
+      const y = 20 + i * ROW, qs = row.qs, nDone = qs.filter(q => q < j && pulseQ !== q).length;
+      const done = nDone === qs.length, active = qs.includes(pulseQ), touched = qs.some(q => q < j) || active;
+      const lbl = row.dots ? `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan><tspan dy="-4"> … q</tspan><tspan dy="4" style="font-size:10px">${qs[qs.length - 1]}</tspan><tspan dy="-4">: ⋮</tspan>`
+                           : `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan><tspan dy="-4">: |0⟩</tspan>`;
+      h += `<text x="8" y="${y + 5}">${lbl}</text>`;
+      h += `<line x1="${WX0}" y1="${y}" x2="${WH - 20}" y2="${y}" stroke="var(--muted)" stroke-width="2" ${row.dots ? 'stroke-dasharray="2 5"' : ""}/>`;
       h += done ? `<line class="flow" x1="${WH + 20}" y1="${y}" x2="${WX1}" y2="${y}" stroke="var(--accent)" stroke-width="2.5"/>`
-                : `<line x1="${WH + 20}" y1="${y}" x2="${WX1}" y2="${y}" stroke="var(--muted)" stroke-width="2"/>`;
-      h += `<rect x="${WH - 20}" y="${y - 13}" width="40" height="26" rx="5" fill="var(--surface)" stroke="${q < j || pulseQ === q ? "var(--accent)" : "var(--muted)"}" stroke-width="1.5"/>` +
+                : `<line x1="${WH + 20}" y1="${y}" x2="${WX1}" y2="${y}" stroke="var(--muted)" stroke-width="2" ${row.dots ? 'stroke-dasharray="2 5"' : ""}/>`;
+      h += `<rect x="${WH - 20}" y="${y - 13}" width="40" height="26" rx="5" fill="var(--surface)" stroke="${touched ? "var(--accent)" : "var(--muted)"}" stroke-width="1.5"/>` +
            `<text x="${WH}" y="${y + 5}" text-anchor="middle">H</text>`;
-      h += `<text x="${WX1 + 10}" y="${y + 5}" style="${done ? "fill:var(--accent)" : ""}">${done ? "1/√2 (|0⟩ + |1⟩)" : "|0⟩"}</text>`;
-      if (pulseQ === q && pulseX !== null) h += `<circle cx="${pulseX}" cy="${y}" r="7" fill="var(--accent)" opacity=".9"/><circle cx="${pulseX}" cy="${y}" r="13" fill="var(--accent)" opacity=".18"/>`;
-    }
-    const yb = 20 + m * ROW + 6;
+      const out = row.dots ? (done ? `each 1/√2 (|0⟩ + |1⟩)` : nDone ? `${nDone} of ${qs.length} done` : `each |0⟩`)
+                           : (done ? "1/√2 (|0⟩ + |1⟩)" : "|0⟩");
+      h += `<text x="${WX1 + 10}" y="${y + 5}" style="${done ? "fill:var(--accent)" : ""}">${out}</text>`;
+      if (active && pulseX !== null) h += `<circle cx="${pulseX}" cy="${y}" r="7" fill="var(--accent)" opacity=".9"/><circle cx="${pulseX}" cy="${y}" r="13" fill="var(--accent)" opacity=".18"/>`;
+    });
+    // brace + label: this is m qubits, with m taken from the running example
+    const yTop = 8, yBot = 20 + (rows.length - 1) * ROW + 12;
+    h += `<path d="M${WX0 - 14} ${yTop} q-6 0 -6 6 V${(yTop + yBot) / 2 - 6} q0 6 -6 6 q6 0 6 6 V${yBot - 6} q0 6 6 6" fill="none" stroke="var(--muted)"/>`;
+    const yb = 20 + rows.length * ROW + 6;
     h += `<text x="8" y="${yb + 5}">|1⟩</text><line x1="${WX0}" y1="${yb}" x2="${WX1}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>` +
          `<line x1="${WX0 + 14}" y1="${yb + 8}" x2="${WX0 + 24}" y2="${yb - 8}" stroke="var(--muted)"/><text x="${WX0 + 28}" y="${yb - 9}" class="muted-t">L</text>` +
          `<text x="${WX1 + 10}" y="${yb + 5}">|1⟩ <tspan class="muted-t">(untouched)</tspan></text>`;
+    h += `<text x="8" y="${yb + 34}" class="muted-t">m = ${m} counting qubits (from the running example): one wire and one Hadamard per qubit.</text>`;
+    if (m > 6) h += `<text x="8" y="${yb + 52}" class="muted-t">The ⋮ row stands for the ${m - 4} middle qubits.</text>`;
     svg.innerHTML = h;
   }
   function runPulse(q) {                                          // animate one pulse along wire q, then mark it applied
