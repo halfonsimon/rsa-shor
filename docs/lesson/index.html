@@ -266,6 +266,12 @@
   #s55d-before { width: 100%; max-width: 560px; height: auto; display: block; }
   #s55d-tab td:nth-child(-n+4) { white-space: nowrap; }
   #s55d-after text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  .steps56 { font-family: var(--mono); font-size: 13.5px; line-height: 1.7; margin: 4px 0 0; padding-left: 22px; }
+  .steps56 li.bad { color: var(--bad); }
+  .steps56 li.good { color: var(--good); }
+  #s56-hist, #qft-circ, #qft-qubits { width: 100%; height: auto; display: block; }
+  #s56-hist text, #qft-circ text, #qft-qubits text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  #qft-circ text.g { fill: var(--text); font-size: 13px; }
   .rowlab { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
   .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
@@ -789,8 +795,8 @@
   <li><a href="#s5-3">Controlled-U<sup>k</sup>: computing a<sup>k</sup> mod N</a></li>
   <li><a href="#s5-4">Measuring the bottom register (optional)</a></li>
   <li><a href="#s5-5">The inverse quantum Fourier transform</a></li>
-  <li class="soon">Measuring the top register: y</li>
-  <li class="soon">Advanced: the whiteboard's route (phase estimation)</li>
+  <li><a href="#s5-6">Measuring the top register: y</a></li>
+  <li><a href="#s5-7">Another view: the same circuit as phase estimation (optional)</a></li>
 </ol>
 
 <!-- ---------------- 5.0 toolbox ---------------- -->
@@ -1334,6 +1340,141 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
 <div class="callout"><b>Common trip:</b> the peaks are sharp only when r divides M (N = 15). Otherwise, as for N = 21, the probability is spread over a
   few values of y next to s·M/r. That is enough: y/M only has to be close to s/r for continued fractions to find it. This is also why m = 2L counting
   qubits are used: a larger M puts y/M closer to s/r.</div>
+
+<details id="qft-fold">
+  <summary>On hardware: how F<sup>†</sup> is built from small gates</summary>
+  <div class="body">
+    <p>So far F<sup>†</sup> has been a 2<sup>m</sup> × 2<sup>m</sup> matrix. Hardware cannot apply a matrix directly: it applies small gates to one or two
+       qubits at a time. F<sup>†</sup> needs only three kinds:</p>
+    <ul>
+      <li><b>Hadamard</b> (H), the same gate as in 5.2.</li>
+      <li><b>Controlled phase</b>: turns the amplitude by a fixed fraction of a circle when both of its qubits are 1, and does nothing otherwise.
+          Drawn as two dots joined by a line, with the turn written beside it.</li>
+      <li><b>Swap</b>: exchanges two qubits. Drawn as two crosses.</li>
+    </ul>
+    <p>The key fact: a wave is a product state. In the wave with frequency j, qubit q<sub>l</sub> (the one worth 2<sup>l</sup>) is simply
+       (|0⟩ + e<sup>2πi·θ</sup>|1⟩)/√2 with its own turn θ = j·2<sup>l</sup>/M. Each qubit carries one turn, and that turn depends on the binary digits of j.
+       F<sup>†</sup> reads the digits one at a time: a Hadamard turns a qubit with turn 0 into |0⟩ and a qubit with turn ½ into |1⟩, and the controlled
+       phases first remove the part of each turn that comes from digits already read.</p>
+    <div class="lab" style="margin-top:10px">
+      <h3>The inverse QFT for m = 3, gate by gate</h3>
+      <p class="lab-hint">Pick an input wave, then step through the seven gates. The top panel shows each qubit on its own; the row of dials shows all 8 amplitudes.</p>
+      <div class="controls">
+        <div>Input: the wave with frequency j = <span id="qft-j"></span></div>
+      </div>
+      <svg id="qft-circ" viewBox="0 0 680 150" role="img" aria-label="The inverse QFT circuit for three qubits"></svg>
+      <div class="controls" style="margin-top:4px">
+        <button type="button" id="qft-prev">← back</button>
+        <button type="button" id="qft-next">next gate →</button>
+        <button type="button" id="qft-reset">reset</button>
+        <span class="mono" id="qft-stepno" style="font-size:13px"></span>
+      </div>
+      <div class="panel-title" style="margin-top:8px">Each qubit</div>
+      <svg id="qft-qubits" viewBox="0 0 680 150" role="img" aria-label="The state of each qubit"></svg>
+      <div class="panel-title">All 8 amplitudes (k = 0 … 7)</div>
+      <svg class="dials" id="qft-dials" role="img" aria-label="All eight amplitudes"></svg>
+      <div id="qft-read" style="font-size:14.5px;margin-top:8px;line-height:1.6"></div>
+    </div>
+    <p><b>Why this is fast.</b> For m qubits the circuit has m Hadamards, m(m − 1)/2 controlled phases and about m/2 swaps: roughly m²/2 gates.
+       For m = 3 that is 7 gates instead of a table of 64 entries. For RSA-2048 (m = 4096) it is about 8 million gates, while the matrix would
+       have 2<sup>8192</sup> entries, far more than there are atoms in the observable universe. In practice the smallest turns (below about a millionth of a circle) are
+       simply left out; the result barely changes, and the gate count drops to roughly m × 20.</p>
+  </div>
+</details>
+
+<h3 class="stage" id="s5-6"><span class="num">5.6</span>Measuring the top register: y</h3>
+<svg class="circuit" id="circ-6" viewBox="0 0 680 190" role="img" aria-label="The full circuit, ending with the measurement of the top register"></svg>
+<p>The last step measures the top register. It returns <b>one</b> number y, chosen at random with the probabilities from part D. After this nothing
+   quantum is left: everything from y onwards is ordinary arithmetic, the Classic part 2 from <a href="#factory">section 3</a>.</p>
+
+<div class="lab" id="s56-lab">
+  <h3>Run the circuit</h3>
+  <p class="lab-hint">Each run starts from scratch, measures one y, and then does the classical steps. Run it many times and compare what comes out with the
+     prediction from part D.</p>
+  <div class="controls">
+    <button type="button" id="s56-one">Run once</button>
+    <button type="button" id="s56-many">Run 100 times</button>
+    <button type="button" id="s56-reset">Reset</button>
+  </div>
+  <div class="panel-title" style="margin-top:8px">The last run</div>
+  <ol class="steps56" id="s56-steps"></ol>
+  <div class="panel-title" style="margin-top:10px">All runs: how often each y came up (blue), against the prediction (grey outline)</div>
+  <svg id="s56-hist" viewBox="0 0 680 160" role="img" aria-label="Histogram of measured outcomes against the predicted probabilities"></svg>
+  <div class="mono" id="s56-tally" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+</div>
+
+<details>
+  <summary>How the closest fraction is found (continued fractions)</summary>
+  <div class="body">
+    <p>Write y/M as a whole part plus a remainder, flip the remainder over, and repeat. Cutting the process off after each step gives a fraction,
+       called a <span class="term" data-term="convergent">convergent</span>; each one is the best approximation with a denominator of that size.
+       Keep the last convergent whose denominator is below N. Worked for <span id="s56-cfy"></span>:</p>
+    <div class="btab-wrap"><table class="btab" id="s56-cf"></table></div>
+    <p><b>Why this finds s/r.</b> A classical theorem (Legendre's) says: if a number is closer to a fraction s/r than 1/(2r²), then s/r is one of its
+       convergents. A likely y satisfies |y/M − s/r| ≤ 1/(2M). With m = 2L counting qubits, M ≥ N², and since r &lt; N this is smaller than 1/(2r²).
+       So s/r is guaranteed to appear in the list; this is the real reason for choosing m = 2L.</p>
+  </div>
+</details>
+
+<div class="callout"><b>Common trip:</b> a measurement gives one sample, not the distribution. Nobody ever sees P(y): the charts in 5.5 exist only on paper.
+  One run of the circuit gives one y, which is why the algorithm is probabilistic and is repeated.</div>
+<div class="callout"><b>Common trip:</b> a failed run is not a problem. The circuit is simply run again; on average only a few runs are needed. There is
+  also a shortcut: if two runs give denominators that each divide r, for example 2 and 3, their
+  <span class="term" data-term="lcm">least common multiple</span> (6) is often r itself.</div>
+
+<h3 class="stage" id="s5-7"><span class="num">5.7</span>Another view: the same circuit as phase estimation <span class="muted" style="font-size:15px;font-weight:400">(optional)</span></h3>
+<svg class="circuit" id="circ-7" viewBox="0 0 680 190" role="img" aria-label="The full circuit"></svg>
+<p>Nothing new happens in this part: the gates are exactly those of 5.1–5.6. What changes is how the bottom register is described. Most textbooks
+   explain Shor's algorithm this way, and it is where the names "eigenvector" and "phase estimation" come from.</p>
+
+<p><b>Special states of U.</b> U moves each value one step along its cycle (for N = 15, a = 7: 1 → 7 → 4 → 13 → 1). A single value is moved, not kept.
+   But some combinations of the whole cycle come out of U unchanged, apart from one overall turn. For each s = 0, 1, …, r − 1:</p>
+<div class="formula">|λ<sub>s</sub>⟩ = (1/√r) Σ<sub>k=0</sub><sup>r−1</sup> e<sup>−2πi·s·k/r</sup> |a<sup>k</sup> mod N⟩ &nbsp;&nbsp;&nbsp; U|λ<sub>s</sub>⟩ = e<sup>2πi·s/r</sup> |λ<sub>s</sub>⟩</div>
+<p>Such a state is called an <span class="term" data-term="eigenvector">eigenvector</span> of U, and the turn s/r is its phase.</p>
+
+<div class="lab" id="s57-lab">
+  <h3>An eigenvector of U</h3>
+  <p class="lab-hint">Each dial is the amplitude of one value of the cycle. Pick s and compare the state before and after U.</p>
+  <div class="controls"><div>s = <span id="s57-s"></span></div></div>
+  <div class="panel-title">|λ<sub>s</sub>⟩</div>
+  <svg class="dials" id="s57-before" role="img" aria-label="The eigenvector"></svg>
+  <div class="panel-title">U|λ<sub>s</sub>⟩: each amplitude moves one step along the cycle</div>
+  <svg class="dials" id="s57-after" role="img" aria-label="The eigenvector after U"></svg>
+  <div class="mono" id="s57-read" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+</div>
+
+<p><b>Why the bottom register starts at |1⟩.</b> Adding the r eigenvectors together, every value except 1 cancels (the same cancellation as in part B):</p>
+<div class="formula">|1⟩ = (1/√r) Σ<sub>s=0</sub><sup>r−1</sup> |λ<sub>s</sub>⟩</div>
+<p>So |1⟩ is an equal mix of all r eigenvectors. Nobody needs to prepare an eigenvector: |1⟩ already contains all of them, each with probability 1/r.</p>
+
+<p><b>Phase kickback.</b> Follow one eigenvector |λ<sub>s</sub>⟩ through the circuit. When controlled-U<sup>2<sup>j</sup></sup> acts on it, the bottom register
+   does not change: it only picks up the turn s·2<sup>j</sup>/r. Since that turn happens only when q<sub>j</sub> is 1, it lands on the |1⟩ part of
+   q<sub>j</sub>: the turn is "kicked back" onto the counting qubit. For the running example and the s chosen above:</p>
+<div class="btab-wrap"><table class="btab" id="s57-kick"></table></div>
+<p id="s57-kickread"></p>
+<p>Then F<sup>†</sup> reads the wave: y ≈ s·M/r, so y/M ≈ s/r, the phase of U. Estimating the phase of an operator this way is called
+   <span class="term" data-term="phaseEstimation">phase estimation</span>. Because |1⟩ is a mix of all the eigenvectors, the circuit returns the phase of
+   one of them at random: a random s, exactly as in 5.6.</p>
+
+<details>
+  <summary>How the two views fit together</summary>
+  <div class="body">
+    <p>Both views describe the same state after the controlled gates. Main view: Σ<sub>k</sub> |k⟩|a<sup>k</sup> mod N⟩, read by columns of the bottom value
+       (5.4 measured the bottom and found a comb). This view: (1/√r) Σ<sub>s</sub> |wave with frequency s·M/r⟩ |λ<sub>s</sub>⟩, read by eigenvectors.
+       Expanding the second gives back the first.</p>
+    <p>In this view the bottom register only labels which s the top register holds. The top register never interacts with it again, so measuring the
+       bottom (5.4) or not makes no difference to y.</p>
+    <p><b>Checking the eigenvector equation.</b> U sends |a<sup>k</sup>⟩ to |a<sup>k+1</sup>⟩. Renaming k + 1 as k, the term for value a<sup>k</sup> becomes
+       e<sup>−2πi·s·(k−1)/r</sup> = e<sup>2πi·s/r</sup> · e<sup>−2πi·s·k/r</sup>, which is the original term times e<sup>2πi·s/r</sup>
+       (k = r wraps round to k = 0 because a<sup>r</sup> = 1).</p>
+    <p><b>Checking |1⟩.</b> In Σ<sub>s</sub> |λ<sub>s</sub>⟩ the coefficient of |a<sup>k</sup>⟩ is (1/√r) Σ<sub>s</sub> e<sup>−2πi·s·k/r</sup>. For k = 0 every
+       term is 1, giving √r; for k ≠ 0 the terms are roots of unity and add up to 0.</p>
+    <p><b>Why this view matters.</b> Phase estimation is not specific to factoring. Any operator with eigenvectors has phases, and the same circuit
+       estimates them. It is used, for example, to compute the energies of molecules on a quantum computer.</p>
+  </div>
+</details>
+<div class="callout"><b>Common trip:</b> U is not a "phase gate". The single overall turn appears only on the eigenvectors. On |1⟩ or |7⟩ alone,
+  U simply moves the value one step along the cycle, as in 5.3.</div>
 
 
 </section>
@@ -2469,9 +2610,9 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
 
   // ---- 5.5 part B and C: the comb as a sum of waves; arrows on a circle ----
   const C = (re, im) => ({ re, im });
-  function combInfo() {
+  function combInfo(vForce = null) {
     const N = S5.N, a = S5.a, M = 2 ** S5.m, vals = cycleValues(), r = vals.length;
-    const v = v54 === null ? 1 : v54;
+    const v = vForce !== null ? vForce : v54 === null ? 1 : v54;
     let k0 = 0; while (pw5(a, k0, N) !== v) k0++;
     const teeth = []; for (let k = k0; k < M; k += r) teeth.push(k);
     return { N, a, M, r, v, vals, k0, teeth, A: teeth.length };
@@ -2590,6 +2731,176 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   $("s54-meas").addEventListener("click", () => { s55b(); s55d(); });
   $("s54-vals").addEventListener("click", e => { if (e.target.closest("button")) { s55b(); s55d(); } });
   drawCircuit($("circ-5"), 5);
+
+
+  // ---- QFT fold: the inverse QFT for m = 3, gate by gate ----
+  // gates on qubits q0..q2 (k = q0 + 2 q1 + 4 q2); turns in fractions of a circle
+  const QG = [ { t: "swap", a: 0, b: 2 }, { t: "h", q: 0 }, { t: "cp", a: 0, b: 1, turn: -1 / 4 }, { t: "h", q: 1 },
+               { t: "cp", a: 0, b: 2, turn: -1 / 8 }, { t: "cp", a: 1, b: 2, turn: -1 / 4 }, { t: "h", q: 2 } ];
+  let qftJ = 5, qftStep = 0;
+  function qftApply(v, g) {
+    const w = v.map(z => C(z.re, z.im));
+    for (let k = 0; k < 8; k++) {
+      if (g.t === "h") { if ((k >> g.q) & 1) continue; const k1 = k | (1 << g.q), a0 = v[k], a1 = v[k1], q = Math.SQRT1_2;
+        w[k] = C((a0.re + a1.re) * q, (a0.im + a1.im) * q); w[k1] = C((a0.re - a1.re) * q, (a0.im - a1.im) * q); }
+      else if (g.t === "cp") { if (((k >> g.a) & 1) && ((k >> g.b) & 1)) { const t = 2 * Math.PI * g.turn, c = Math.cos(t), sn = Math.sin(t);
+        w[k] = C(v[k].re * c - v[k].im * sn, v[k].re * sn + v[k].im * c); } }
+      else { const ba = (k >> g.a) & 1, bb = (k >> g.b) & 1, k2 = (k & ~(1 << g.a) & ~(1 << g.b)) | (bb << g.a) | (ba << g.b); w[k2] = v[k]; }
+    }
+    return w;
+  }
+  const fr = x => { x = ((x % 1) + 1) % 1; if (x < 1e-9 || x > 1 - 1e-9) return "0"; for (const d of [2, 4, 8]) { const n = Math.round(x * d); if (Math.abs(n / d - x) < 1e-9) { const g = gcd5(n, d); return `${n / g}/${d / g}`; } } return x.toFixed(3); };
+  function qftQubits(j, step) {          // each qubit on its own: { phase: turn } or { bit }
+    let q = [0, 1, 2].map(l => ({ phase: ((j * 2 ** l) / 8) % 1 }));
+    for (let i = 0; i < step; i++) { const g = QG[i];
+      if (g.t === "swap") [q[g.a], q[g.b]] = [q[g.b], q[g.a]];
+      else if (g.t === "h") q[g.q] = { bit: Math.abs(q[g.q].phase - 0.5) < 1e-9 ? 1 : 0 };
+      else { const c = q[g.a].bit !== undefined ? g.a : g.b, t = c === g.a ? g.b : g.a; if (q[c].bit === 1) q[t] = { phase: ((q[t].phase + g.turn) % 1 + 1) % 1 }; } }
+    return q;
+  }
+  function qftDraw() {
+    const bits = [0, 1, 2].map(l => (qftJ >> l) & 1);
+    $("qft-j").innerHTML = [...Array(8).keys()].map(j => `<button type="button" class="vbtn ${j === qftJ ? "on" : ""}" data-j="${j}">${j} = ${j.toString(2).padStart(3, "0")}</button>`).join("");
+    $("qft-j").querySelectorAll("button").forEach(bt => bt.addEventListener("click", () => { qftJ = +bt.dataset.j; qftStep = 0; qftDraw(); }));
+    // circuit: q0 on top
+    const Y = q => 30 + q * 40, X = i => 140 + i * 72;
+    let h = "";
+    for (let q = 0; q < 3; q++) h += `<text x="10" y="${Y(q) + 4}">q${q} (worth ${2 ** q})</text><line x1="100" y1="${Y(q)}" x2="660" y2="${Y(q)}" stroke="var(--muted)" stroke-width="1.5"/>`;
+    QG.forEach((g, i) => { const x = X(i), on = i === qftStep - 1, col = on ? "var(--accent)" : i < qftStep ? "var(--text)" : "var(--muted)";
+      if (on) h += `<rect x="${x - 30}" y="8" width="60" height="122" rx="6" fill="var(--accent-soft)"/>`;
+      if (g.t === "h") h += `<rect x="${x - 15}" y="${Y(g.q) - 14}" width="30" height="28" rx="4" fill="var(--surface)" stroke="${col}" stroke-width="1.5"/><text class="g" x="${x}" y="${Y(g.q) + 5}" text-anchor="middle" style="fill:${col}">H</text>`;
+      else if (g.t === "cp") h += `<line x1="${x}" y1="${Y(g.a)}" x2="${x}" y2="${Y(g.b)}" stroke="${col}" stroke-width="1.5"/><circle cx="${x}" cy="${Y(g.a)}" r="4.5" fill="${col}"/><circle cx="${x}" cy="${Y(g.b)}" r="4.5" fill="${col}"/>` +
+                                 `<text x="${x + 7}" y="${Y(g.a) - 7}" style="fill:${col}">−${fr(-g.turn)}</text>`;
+      else h += `<line x1="${x}" y1="${Y(g.a)}" x2="${x}" y2="${Y(g.b)}" stroke="${col}" stroke-width="1.5"/>` + [g.a, g.b].map(q => `<path d="M${x - 6} ${Y(q) - 6} L${x + 6} ${Y(q) + 6} M${x - 6} ${Y(q) + 6} L${x + 6} ${Y(q) - 6}" stroke="${col}" stroke-width="2"/>`).join("");
+      h += `<text x="${x}" y="145" text-anchor="middle">${i + 1}</text>`; });
+    $("qft-circ").innerHTML = h;
+    $("qft-stepno").textContent = qftStep === 0 ? "input (no gate yet)" : `after gate ${qftStep} of 7`;
+    // each qubit
+    const qs = qftQubits(qftJ, qftStep);
+    let g = "";
+    qs.forEach((q, l) => { const y = 28 + l * 44, cx = 150;
+      g += `<text x="10" y="${y + 4}">q${l}</text>`;
+      if (q.bit !== undefined) g += `<rect x="${cx - 16}" y="${y - 16}" width="32" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="${cx}" y="${y + 5}" text-anchor="middle" style="fill:var(--accent);font-size:15px;font-weight:600">${q.bit}</text>` +
+                                `<text x="${cx + 34}" y="${y + 4}">a definite bit: |${q.bit}⟩ (digit worth ${2 ** l} of the answer)</text>`;
+      else { const t = 2 * Math.PI * q.phase;
+        g += `<circle cx="${cx}" cy="${y}" r="16" fill="none" stroke="var(--border)"/><line x1="${cx}" y1="${y}" x2="${cx + 14 * Math.cos(t)}" y2="${y - 14 * Math.sin(t)}" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>` +
+             `<text x="${cx + 34}" y="${y + 4}">(|0⟩ + e^(2πi·θ)|1⟩)/√2 with turn θ = ${fr(q.phase)}</text>`; }
+    });
+    $("qft-qubits").innerHTML = g;
+    let v = wave(qftJ, 8); for (let i = 0; i < qftStep; i++) v = qftApply(v, QG[i]);
+    drawDials($("qft-dials"), v, { max: 1 });
+    const jb = qftJ.toString(2).padStart(3, "0");
+    const texts = [
+      `The wave with frequency j = ${qftJ} (binary ${jb}). Each qubit carries its own turn θ = j·2<sup>l</sup>/8: q2 has ${fr(qftJ * 4 / 8)} (only the last digit of j matters),
+       q1 has ${fr(qftJ * 2 / 8)} (the last two digits), q0 has ${fr(qftJ / 8)} (all three).`,
+      `<b>Swap q0 and q2.</b> Now q0 holds the turn that depends only on the last digit of j. Reading starts there.`,
+      `<b>H on q0.</b> Its turn is 0 or ½, so the Hadamard gives a definite bit: q0 = ${qs[0].bit ?? "?"}, the last digit of j.`,
+      `<b>Controlled phase between q0 and q1.</b> q1's turn contains a quarter turn coming from the last digit. Since q0 now holds that digit, the gate removes it.
+       What is left on q1 is 0 or ½.`,
+      `<b>H on q1.</b> Reads the middle digit: q1 = ${qs[1].bit ?? "?"}.`,
+      `<b>Controlled phase between q0 and q2.</b> Removes the eighth of a turn that the last digit contributed to q2.`,
+      `<b>Controlled phase between q1 and q2.</b> Removes the quarter turn that the middle digit contributed to q2. q2's turn is now 0 or ½.`,
+      `<b>H on q2.</b> Reads the first digit. The register now holds the number |${qftJ}⟩ = |${jb}⟩: one arrow, at k = ${qftJ}. F<sup>†</sup> has turned the wave into its frequency.` ];
+    $("qft-read").innerHTML = texts[qftStep];
+    $("qft-prev").disabled = qftStep === 0; $("qft-next").disabled = qftStep === 7;
+  }
+  $("qft-prev").addEventListener("click", () => { if (qftStep > 0) qftStep--; qftDraw(); });
+  $("qft-next").addEventListener("click", () => { if (qftStep < 7) qftStep++; qftDraw(); });
+  $("qft-reset").addEventListener("click", () => { qftStep = 0; qftDraw(); });
+  qftDraw();
+
+  // ---- 5.6: measuring the top register, then the classical steps ----
+  const pCache = {};
+  function probsFor(ci) { const key = `${ci.N},${ci.a},${ci.M},${ci.v}`; return pCache[key] || (pCache[key] = probs(ci)); }
+  let runs56 = { counts: null, n: 0, found: 0, last: null };
+  function classical(y, M, N, a) {
+    const out = [], ok = msg => out.push({ cls: "good", msg }), bad = msg => out.push({ cls: "bad", msg }), say = msg => out.push({ cls: "", msg });
+    say(`y/M = ${y}/${M}${y ? " = " + (y / M).toFixed(4) : ""}.`);
+    if (y === 0) { bad("y = 0 gives the fraction 0, which says nothing about r. Run again."); return { out, r: null }; }
+    const [pp, d] = bestFraction(y, M, N);
+    say(`Closest fraction with denominator below ${N} (continued fractions): ${pp}/${d}. Candidate period: d = ${d}.`);
+    const c = pw5(a, d, N);
+    if (c !== 1) { bad(`Check: ${a}<sup>${d}</sup> mod ${N} = ${c} ≠ 1, so ${d} is not the period (the fraction s/r was reduced). Run again.`); return { out, r: null }; }
+    ok(`Check: ${a}<sup>${d}</sup> mod ${N} = 1 ✓, so r = ${d}.`);
+    if (d % 2) { bad(`r is odd, so this a cannot be used (section 3): pick another a.`); return { out, r: d }; }
+    const x = pw5(a, d / 2, N);
+    if (x === N - 1) { bad(`${a}<sup>${d / 2}</sup> mod ${N} = ${N - 1} = −1, so this a cannot be used (section 3): pick another a.`); return { out, r: d }; }
+    const g1 = gcd5(x - 1, N), g2 = gcd5(x + 1, N);
+    say(`${a}<sup>${d / 2}</sup> mod ${N} = ${x}; gcd(${x} − 1, ${N}) = ${g1} and gcd(${x} + 1, ${N}) = ${g2}.`);
+    ok(`<b>${N} = ${g1} × ${g2}</b>`);
+    return { out, r: d };
+  }
+  function runOnce() {
+    const base = combInfo(), { N, a, M } = base;
+    if (!runs56.counts || runs56.counts.length !== M) runs56.counts = new Array(M).fill(0);
+    const v = pw5(a, Math.floor(Math.random() * M), N), ci = combInfo(v), P = probsFor(ci);
+    let u = Math.random(), y = 0; while (y < M - 1 && (u -= P[y]) > 0) y++;
+    const res = classical(y, M, N, a);
+    runs56.counts[y]++; runs56.n++; if (res.r === base.r) runs56.found++;
+    runs56.last = { v, y, res };
+  }
+  function s56() {
+    const ci = combInfo(1), { M, r } = ci;
+    if (!runs56.counts || runs56.counts.length !== M) runs56 = { counts: new Array(M).fill(0), n: 0, found: 0, last: null };
+    const L = runs56.last;
+    $("s56-steps").innerHTML = !L ? `<li style="list-style:none;margin-left:-22px" class="muted">No run yet.</li>` :
+      [{ cls: "", msg: `The bottom register happened to hold v = ${L.v}. The top register is measured: <b>y = ${L.y}</b>.` }, ...L.res.out]
+        .map(o => `<li class="${o.cls}">${o.msg}</li>`).join("");
+    // histogram: predicted P(y) (outline) and observed frequency (filled)
+    const P = probsFor(ci), n = runs56.n, obs = runs56.counts.map(c => n ? c / n : 0);
+    const W = 620, x0 = 40, y0 = 128, H = 108, bw = W / M, mx = Math.max(...P, ...obs), top = mx <= 0.25 ? 0.25 : mx <= 0.5 ? 0.5 : 1;
+    let h = `<line x1="${x0}" y1="${y0}" x2="${x0 + W}" y2="${y0}" stroke="var(--border)"/><line x1="${x0}" y1="${y0 - H}" x2="${x0 + W}" y2="${y0 - H}" stroke="var(--border)" stroke-dasharray="2 4"/>` +
+            `<text x="${x0 - 5}" y="${y0 - H + 4}" text-anchor="end">${top}</text><text x="${x0 - 5}" y="${y0 + 4}" text-anchor="end">0</text>`;
+    P.forEach((p, y) => { const hp = p / top * H, ho = obs[y] / top * H;
+      if (ho > 0.15) h += `<rect x="${x0 + y * bw + bw * 0.12}" y="${y0 - ho}" width="${Math.max(bw * 0.76, 0.9)}" height="${ho}" fill="var(--accent)" opacity=".85"/>`;
+      if (hp > 0.4) h += `<rect x="${x0 + y * bw + bw * 0.06}" y="${y0 - hp}" width="${Math.max(bw * 0.88, 1)}" height="${hp}" fill="none" stroke="var(--muted)" stroke-width="1"/>`; });
+    if (L) { const x = x0 + (L.y + 0.5) * bw; h += `<path d="M${x - 5} ${y0 + 12} L${x + 5} ${y0 + 12} L${x} ${y0 + 4} Z" fill="var(--bad)"/>`; }
+    h += `<text x="${x0}" y="${y0 + 24}">y = 0</text><text x="${x0 + W}" y="${y0 + 24}" text-anchor="end">y = ${M - 1}</text>`;
+    $("s56-hist").innerHTML = h;
+    $("s56-tally").innerHTML = n ? `${n} run${n === 1 ? "" : "s"}: ${runs56.found} gave the period r = ${r} directly (${(100 * runs56.found / n).toFixed(0)}%). ` +
+      `The red marker is the last y.` : "No runs yet.";
+    // continued fractions worked for the last y (or a typical one)
+    const yy = L && L.y ? L.y : Math.round(M / r), N = ci.N;
+    $("s56-cfy").innerHTML = `y/M = ${yy}/${M}${L && L.y ? " (the last measured y)" : " (a typical y)"}`;
+    let a1 = yy, b1 = M, h0 = 0, h1 = 1, k0 = 1, k1 = 0, rows = `<tr><th>number</th><th>whole part</th><th>remainder, flipped</th><th>convergent</th><th>denominator &lt; ${N}?</th></tr>`, lastOk = null, list = [];
+    while (b1) { const q = Math.floor(a1 / b1), rem = a1 - q * b1, h2 = q * h1 + h0, k2 = q * k1 + k0;
+      list.push({ num: `${a1}/${b1}`, q, rem: rem ? `${b1}/${rem}` : "none (stop)", conv: `${h2}/${k2}`, ok: k2 < N });
+      if (k2 < N) lastOk = list.length - 1; [a1, b1] = [b1, rem]; h0 = h1; h1 = h2; k0 = k1; k1 = k2; }
+    rows += list.map((e, i) => `<tr class="${i === lastOk ? "pick" : ""}"><td>${e.num}</td><td>${e.q}</td><td>${e.rem}</td><td>${e.conv}</td><td>${e.ok ? "yes" : "no"}${i === lastOk ? " ← keep this one" : ""}</td></tr>`).join("");
+    $("s56-cf").innerHTML = rows;
+  }
+  $("s56-one").addEventListener("click", () => { runOnce(); s56(); });
+  $("s56-many").addEventListener("click", () => { for (let i = 0; i < 100; i++) runOnce(); s56(); });
+  $("s56-reset").addEventListener("click", () => { runs56 = { counts: null, n: 0, found: 0, last: null }; s56(); });
+  document.addEventListener("s5change", () => { runs56 = { counts: null, n: 0, found: 0, last: null }; s56(); });
+  drawCircuit($("circ-6"), 6);
+  drawCircuit($("circ-7"), 0);
+
+  // ---- 5.7: eigenvectors of U and phase kickback ----
+  let s57s = 1;
+  function s57() {
+    const vals = cycleValues(), r = vals.length, m = S5.m, M = 2 ** m;
+    if (s57s >= r) s57s = 1;
+    $("s57-s").innerHTML = [...Array(r).keys()].map(x => `<button type="button" class="vbtn ${x === s57s ? "on" : ""}" data-s="${x}">${x}</button>`).join("");
+    $("s57-s").querySelectorAll("button").forEach(bt => bt.addEventListener("click", () => { s57s = +bt.dataset.s; s57(); }));
+    const s = s57s, amp = k => { const t = -2 * Math.PI * s * k / r; return C(Math.cos(t) / Math.sqrt(r), Math.sin(t) / Math.sqrt(r)); };
+    const labels = vals.map(x => `|${x}⟩`), before = vals.map((_, k) => amp(k)), after = vals.map((_, k) => amp((k - 1 + r) % r));
+    drawDials($("s57-before"), before, { labels, max: 1 / Math.sqrt(r) });
+    drawDials($("s57-after"), after, { labels, max: 1 / Math.sqrt(r) });
+    $("s57-read").innerHTML = s === 0
+      ? `s = 0: all arrows point the same way, and moving them along the cycle changes nothing. Phase 0.`
+      : `Every arrow has turned by s/r = ${s}/${r} of a circle (${(360 * s / r).toFixed(0)}°), in the same direction: U|λ<sub>${s}</sub>⟩ = e<sup>2πi·${s}/${r}</sup>|λ<sub>${s}</sub>⟩. ` +
+        `The values moved, but the state is the same apart from one overall turn.`;
+    const frac = (n, d) => { n = ((n % d) + d) % d; if (!n) return "0 (a whole number of turns)"; const g = gcd5(n, d); return `${n / g}/${d / g}`; };
+    let t = `<tr><th>counting qubit</th><th>gate</th><th>turn kicked back = s·2<sup>j</sup>/r (whole turns dropped)</th></tr>`;
+    for (let j = 0; j < m; j++) t += `<tr><td>q<sub>${j}</sub></td><td>controlled-U<sup>${2 ** j}</sup></td><td>${s}·${2 ** j}/${r} → ${frac(s * 2 ** j, r)}</td></tr>`;
+    $("s57-kick").innerHTML = t;
+    const f = s * M / r;
+    $("s57-kickread").innerHTML = `These are exactly the turns of the wave with frequency s·M/r = ${s}·${M}/${r} = ${Number.isInteger(f) ? f : f.toFixed(2)}: ` +
+      `in a wave with frequency f, qubit q<sub>j</sub> carries the turn f·2<sup>j</sup>/M (see the fold "On hardware" in 5.5). ` +
+      (Number.isInteger(f) ? `F<sup>†</sup> reads it exactly: y = ${f}.` : `${f.toFixed(2)} is not a whole number, so F<sup>†</sup> gives a y close to it, with leakage as in 5.5.`);
+  }
+  document.addEventListener("s5change", s57);
 
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
   document.addEventListener("s5change", s51);

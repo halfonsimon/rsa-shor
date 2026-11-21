@@ -269,6 +269,31 @@ window.GLOSSARY = {
           "unlikely (destructive interference). The inverse Fourier transform is arranged so that the wrong answers cancel and the " +
           "outcomes y close to s·M/r reinforce."
   },
+  convergent: {
+    title: "Convergent",
+    short: "One of the fractions produced by continued fractions: each is the closest fraction to the number for its size of denominator.",
+    long: "Cutting a continued fraction off after 1, 2, 3, … steps gives a sequence of fractions that get closer and closer to the " +
+          "number. For 11/64 they are 0, 1/5, 1/6, 5/29 and 11/64. Shor's algorithm keeps the last one whose denominator is below N."
+  },
+  lcm: {
+    title: "Least common multiple",
+    short: "The smallest number that two numbers both divide: lcm(2, 3) = 6, lcm(4, 6) = 12.",
+    long: "If two runs each give a denominator that divides the period r, then r is a multiple of both, so the least common multiple " +
+          "of the two is a good next guess for r."
+  },
+  eigenvector: {
+    title: "Eigenvector",
+    short: "A state that an operation leaves unchanged apart from one overall factor; for a unitary, that factor is a turn e^(2πi·θ).",
+    long: "U|λ⟩ = e^(2πi·θ)|λ⟩: the operation does not mix the state into anything else, it only turns it as a whole. The turn θ is " +
+          "called the phase (or eigenvalue phase). For Shor's U, the eigenvectors are combinations of the cycle of powers of a, and " +
+          "their phases are s/r."
+  },
+  phaseEstimation: {
+    title: "Phase estimation",
+    short: "A quantum circuit that measures the phase θ of an eigenvector of an operation U, to m binary digits.",
+    long: "It uses the same structure as Shor's circuit: Hadamards on m counting qubits, controlled-U^(2^j) gates that kick the turn " +
+          "θ·2^j back onto counting qubit j, and an inverse QFT that reads the resulting wave as the number y ≈ θ·2^m."
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
