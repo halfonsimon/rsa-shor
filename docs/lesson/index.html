@@ -278,6 +278,11 @@
   #s6-flow text.v.on { fill: var(--text); }
   #s6-flow text.lp { font-size: 11.5px; fill: var(--muted); }
   #s6-flow a:hover rect { stroke-width: 2.5; }
+  .s7tab td { text-align: left; }
+  .s7steps { margin: 10px 0 0; padding-left: 22px; line-height: 1.6; }
+  .s7steps li { margin-bottom: 10px; opacity: .35; transition: opacity .4s; }
+  .s7steps li.on { opacity: 1; }
+  .s7steps .mono { font-size: 12.5px; word-break: break-all; }
   .rowlab { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
   .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
@@ -1503,11 +1508,63 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
   through interference, and ordinary arithmetic does the rest.</div>
 </section>
 
-<section id="coming">
-<h2><span class="num">7</span>Coming next</h2>
-<ol class="coming" start="7">
-  <li>Reality check, and Eve breaking our own chat</li>
-</ol>
+<section id="reality">
+<h2><span class="num">7</span>Reality check, and Eve breaking our chat</h2>
+
+<h3 class="stage" id="s7-1"><span class="num">7.1</span>What breaking RSA-2048 would take</h3>
+<p>Everything in this lesson ran on small numbers. A real key has 2048 bits, and the circuit has to run on hardware whose qubits make errors, so every
+   logical qubit is built from many physical ones (error correction). Published estimates of the cost have fallen quickly. They use different kinds of
+   hardware and assumptions, so they are not directly comparable, but the direction is clear:</p>
+<div class="btab-wrap"><table class="btab s7tab">
+  <tr><th>estimate</th><th>physical qubits</th><th>running time</th><th>source</th></tr>
+  <tr><td>2012</td><td>about 1 billion</td><td></td><td style="text-align:left"><a href="https://blog.google/security/tracking-cost-of-quantum-factori/" target="_blank" rel="noopener">Google, 2025 overview</a></td></tr>
+  <tr><td>2019, Gidney and Ekerå</td><td>20 million</td><td>about 8 hours</td><td style="text-align:left"><a href="https://arxiv.org/abs/2505.15917" target="_blank" rel="noopener">Gidney 2025, abstract</a></td></tr>
+  <tr><td>2025, Gidney (Google)</td><td>under 1 million</td><td>under a week</td><td style="text-align:left"><a href="https://arxiv.org/abs/2505.15917" target="_blank" rel="noopener">arXiv:2505.15917</a></td></tr>
+  <tr><td>2026, Iceberg Quantum</td><td>under 100,000</td><td></td><td style="text-align:left"><a href="https://thequantuminsider.com/2026/02/13/new-architecture-could-cut-quantum-hardware-needed-to-break-rsa-2048-by-tenfold-study-finds/" target="_blank" rel="noopener">The Quantum Insider</a></td></tr>
+  <tr><td>2026, Cain et al. (neutral atoms)</td><td>about 11,000 to 14,000</td><td>longer; the fastest, larger variants about 10 days</td><td style="text-align:left"><a href="https://arxiv.org/abs/2603.28627" target="_blank" rel="noopener">arXiv:2603.28627</a></td></tr>
+  <tr><td>2026, Alice &amp; Bob (cat qubits)</td><td>22,593</td><td>3.14 days</td><td style="text-align:left"><a href="https://thequantuminsider.com/2026/10/29/alice-bob-22593-qubits-break-rsa-2048/" target="_blank" rel="noopener">The Quantum Insider</a> (company estimate)</td></tr>
+</table></div>
+<p>Two remarks connect this to the lesson. First, most of the cost is computing a<sup>k</sup> mod N (5.3), not the QFT: the 2025 estimate came largely from
+   cutting the number of arithmetic gates by more than 100 times. Second, the textbook circuit in section 5 uses 2L + L qubits, while the newest methods need only
+   about <a href="https://research.google/pubs/how-to-factor-2048-bit-rsa-integers-with-less-than-a-million-noisy-qubits/" target="_blank" rel="noopener">half as many logical qubits as the key has bits</a>.</p>
+<p><b>Where hardware is today.</b> In 2025 Google noted that quantum computers with error rates good enough for this
+   <a href="https://blog.google/security/tracking-cost-of-quantum-factori/" target="_blank" rel="noopener">have only about 100 to 1,000 qubits</a>, and every
+   estimate above assumes machines that do not exist yet. The largest number factored by Shor's algorithm on real hardware, without shortcuts, is still
+   <a href="https://qdaycountdown.com/trackers/quantum-records/" target="_blank" rel="noopener">15, in 2001; runs that reached 21 used a simplified circuit</a>.
+   The gap is large, but the estimates have been shrinking faster than the hardware has been growing.</p>
+
+<h3 class="stage" id="s7-2"><span class="num">7.2</span>Eve breaks our chat</h3>
+<p>Our chat uses a 12-bit key, small enough for a laptop to play the quantum part. Here is what Eve does with the lines she relays between A and B.</p>
+<div class="lab" id="s7-lab">
+  <h3>Replay of the attack</h3>
+  <p class="lab-hint">A sends one message. Eve sees only what goes over the network: the public key, the KEY line and the encrypted message.</p>
+  <div class="controls">
+    <label style="flex:1;min-width:260px">Message A sends: <input type="text" id="s7-msg" value="meet at 8, bring the notes" maxlength="60" style="width:100%"></label>
+    <button type="button" id="s7-go">Replay the attack</button>
+  </div>
+  <ol class="s7steps" id="s7-steps"></ol>
+</div>
+<details>
+  <summary>Run it live on two laptops</summary>
+  <div class="body">
+    <p>From the repository root, with B's keys made once by <code>python chat/rsa.py</code> (and <code>chat/public.txt</code> copied to A's laptop):</p>
+    <div class="formula" style="white-space:pre-wrap">B's laptop:   python chat/chat.py server
+Eve's laptop: python eve/relay.py &lt;B's IP address&gt;
+A's laptop:   python chat/chat.py client &lt;Eve's IP address&gt;</div>
+    <p>A connects to Eve thinking it is B, and Eve relays every line unchanged. When the KEY line passes, <code>eve/watcher.py</code> runs Shor's
+       algorithm on B's n in the background (the period-finding step simulated with numpy, as in <code>eve/shor.py</code>), rebuilds d, recovers the
+       XOR key and from then on prints every message. A and B notice nothing. Everything is logged to <code>eve_log.jsonl</code>.</p>
+    <p>To try only the factoring: <code>python3 eve/shor.py</code>, or <code>python3 eve/shor.py --brute</code> to find the period classically for comparison.</p>
+  </div>
+</details>
+
+<h3 class="stage" id="s7-3"><span class="num">7.3</span>So what</h3>
+<p>Encrypted traffic recorded today can be stored and decrypted once a large enough quantum computer exists ("harvest now, decrypt later"), so the
+   change has to happen before that machine arrives. The replacement already exists: NIST standardised post-quantum key exchange in 2024 (ML-KEM, FIPS 203),
+   and in October 2026 its final transition plan
+   <a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/" target="_blank" rel="noopener">deprecates RSA and the other quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035</a>.
+   Symmetric encryption such as AES is <a href="https://www.encryptionconsulting.com/education-center/nist-ir-8547-sp-800-131a-algorithm-transitions/" target="_blank" rel="noopener">not on that schedule</a>:
+   Shor's algorithm does not apply to it, and long keys such as AES-256 are considered enough.</p>
 </section>
 
 </main>
@@ -3005,6 +3062,62 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
   document.addEventListener("s5change", s51);
   readPick();
+})();
+</script>
+
+<script>
+/* ---------- section 7.2: Eve's attack on our chat key (n = 3473, e = 65537) ---------- */
+(function () {
+  const $ = id => document.getElementById(id);
+  const N = 3473, E = 65537;
+  const pw = (b, e, m) => { let r = 1; b %= m; while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e = Math.floor(e / 2); } return r; };
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const inv = (a, m) => { let [r0, r1, s0, s1] = [a % m, m, 1, 0]; while (r1) { const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return ((s0 % m) + m) % m; };
+  const order = a => { let r = 1, x = a % N; while (x !== 1) { x = x * a % N; r++; } return r; };
+  const hex = bytes => bytes.map(b => b.toString(16).padStart(2, "0")).join("");
+  let key = [], timer = null;
+  function newKey() { key = [...Array(16)].map(() => Math.floor(Math.random() * 256)); }
+  function plan() {
+    const msg = [...new TextEncoder().encode($("s7-msg").value || " ")];
+    const keyLine = "KEY " + key.map(b => pw(b, E, N)).join(",");
+    const cBytes = msg.map((x, i) => x ^ key[i % 16]), cipher = hex(cBytes);
+    // Shor on n: random a, period (the quantum step, simulated here by computing it directly), checks
+    const tries = []; let p = 0;
+    while (!p && tries.length < 20) {
+      const a = 2 + Math.floor(Math.random() * (N - 3)), g = gcd(a, N);
+      if (g > 1) { tries.push(`a = ${a}: gcd(${a}, ${N}) = ${g}, a factor already (lucky)`); p = g; break; }
+      const r = order(a);
+      if (r % 2) { tries.push(`a = ${a}: period r = ${r} is odd, try another a`); continue; }
+      const x = pw(a, r / 2, N);
+      if (x === N - 1) { tries.push(`a = ${a}: period r = ${r}, but ${a}<sup>${r / 2}</sup> ≡ −1, try another a`); continue; }
+      p = gcd(x - 1, N); tries.push(`a = ${a}: period r = ${r} ✓; ${a}<sup>${r / 2}</sup> mod ${N} = ${x}; gcd(${x} − 1, ${N}) = ${p}`);
+    }
+    if (p > N / p) p = N / p;
+    const q = N / p, phi = (p - 1) * (q - 1), d = inv(E, phi);
+    const keyBack = key.map(b => pw(pw(b, E, N), d, N));
+    const plain = new TextDecoder().decode(new Uint8Array(cBytes.map((x, i) => x ^ keyBack[i % 16])));
+    return [
+      `<b>What Eve sees on the network.</b> B's public key: n = ${N}, e = ${E}. The handshake line:<br><span class="mono">${keyLine}</span><br>` +
+      `and A's message, XOR-encrypted and sent as hex:<br><span class="mono">${cipher}</span>`,
+      `<b>Shor's algorithm on n = ${N}.</b> The period of a is the quantum step (simulated here; <code>eve/shor.py</code> simulates the circuit with numpy):<br>` +
+      tries.map(t => `<span class="mono">${t}</span>`).join("<br>") + `<br><b>${N} = ${p} × ${q}</b>`,
+      `<b>Rebuild the private key.</b> φ(n) = (${p} − 1)(${q} − 1) = ${phi}, and d = ${E}<sup>−1</sup> mod ${phi} = <b>${d}</b> (check: ${E} · ${d} mod ${phi} = ${E * d % phi}).`,
+      `<b>Decrypt the KEY line.</b> Each number c becomes c<sup>${d}</sup> mod ${N}: 16 bytes, the XOR key A chose:<br><span class="mono">${hex(keyBack)}</span>`,
+      `<b>Read the message.</b> XOR the hex with that key:<br><span class="mono" style="color:var(--bad);font-size:14px">"${plain.replace(/</g, "&lt;")}"</span><br>` +
+      `A and B saw nothing unusual: every line reached them unchanged.` ];
+  }
+  function show(lit) {
+    const steps = plan.cache;
+    $("s7-steps").innerHTML = steps.map((t, i) => `<li class="${i < lit ? "on" : ""}">${t}</li>`).join("");
+  }
+  function go() {
+    if (timer) clearInterval(timer);
+    newKey(); plan.cache = plan(); let n = 0; show(0);
+    timer = setInterval(() => { n++; show(n); if (n >= plan.cache.length) { clearInterval(timer); timer = null; } }, 1100);
+  }
+  $("s7-go").addEventListener("click", go);
+  $("s7-msg").addEventListener("change", () => { newKey(); plan.cache = plan(); show(plan.cache.length); });
+  newKey(); plan.cache = plan(); show(0);
 })();
 </script>
 </body>
