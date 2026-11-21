@@ -237,6 +237,8 @@
   .ent.no { background: var(--soft); }
   ol.steps { margin: 6px 0 0; padding-left: 22px; }
   ol.steps li { margin: 4px 0; }
+  .vbtn { font-size: 13px; padding: 3px 10px; margin: 0 4px 4px 0; }
+  .vbtn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
   .tcard h4 { margin: 0 0 6px; font-size: 15px; }
@@ -756,7 +758,7 @@
   <li><a href="#s5-1">The registers and the starting state</a></li>
   <li><a href="#s5-2">Hadamards: every k at once</a></li>
   <li><a href="#s5-3">Controlled-U<sup>k</sup>: computing a<sup>k</sup> mod N</a></li>
-  <li class="soon">Measuring the bottom register (optional)</li>
+  <li><a href="#s5-4">Measuring the bottom register (optional)</a></li>
   <li class="soon">The inverse quantum Fourier transform</li>
   <li class="soon">Measuring the top register: y</li>
   <li class="soon">Advanced: the whiteboard's route (phase estimation)</li>
@@ -1079,6 +1081,89 @@ for _ in range(m):                        # one round per counting qubit j
   and costs about the same as U. That is why m gates are enough for all 2<sup>m</sup> values of k.</div>
 <div class="callout"><b>Common trip:</b> nothing merges here. All 2<sup>m</sup> terms keep their amplitude: each k is now simply paired with its own
   power of a. That pairing is the entanglement. Only the bottom register on its own has repeated values, which is what the next stage uses.</div>
+
+<!-- ---------------- 5.4 measuring the bottom register ---------------- -->
+<h3 class="stage" id="s5-4"><span class="num">5.4</span>Measuring the bottom register (optional)</h3>
+<svg class="circuit" id="circ-4" viewBox="0 0 680 190" role="img" aria-label="The circuit so far, with the optional measurement of the bottom register"></svg>
+
+<p>
+  This step is optional: the final result is the same with or without it. We include it because it makes the period visible, and because the
+  simulation in <code>eve/shor.py</code> uses it.
+</p>
+<p>
+  Measuring only part of a system follows two rules. <b>First</b>, you read one value v with probability equal to the total probability of all
+  the terms that have that value: (number of k with a<sup>k</sup> ≡ v) / 2<sup>m</sup>, about 1/r for each value in the cycle.
+  <b>Second</b>, every term that doesn't match v disappears, and the surviving terms are rescaled so the probabilities add up to 1 again
+  (<span class="term" data-term="measurement">measurement</span>).
+</p>
+<p>
+  What survives is a <span class="term" data-term="comb">comb</span>: only the k with a<sup>k</sup> ≡ v, which are k<sub>0</sub>, k<sub>0</sub> + r,
+  k<sub>0</sub> + 2r, …, all with the same amplitude. Their spacing is exactly the period r. The registers are no longer entangled: the state is
+  (comb) ⊗ |v⟩.
+</p>
+
+<div class="lab" id="s54-lab">
+  <h3>Measure the bottom register</h3>
+  <p class="lab-hint">Press Measure to get a value at random (with the right probabilities), or choose the value yourself.</p>
+  <div class="controls">
+    <button type="button" id="s54-meas">Measure</button>
+    <span style="font-size:13px;color:var(--muted)">or choose v:</span>
+    <span id="s54-vals"></span>
+  </div>
+  <svg class="wires" id="s54-wires" role="img" aria-label="The circuit with the bottom register measured"></svg>
+  <div class="mono" id="s54-read" style="font-size:13.5px;margin:4px 0 2px;line-height:1.7"></div>
+  <div class="twocol">
+    <div>
+      <div class="panel-title">Which k survive (binary digits of each k)</div>
+      <div class="btab-wrap"><table class="btab" id="s54-btab"></table></div>
+      <div class="note" id="s54-bnote" style="margin-top:6px"></div>
+    </div>
+    <div>
+      <div class="joint">
+        <div class="panel-title">The whole system (rows k, columns b)</div>
+        <svg id="s54-grid" role="img" aria-label="Amplitude of every combination after the measurement"></svg>
+        <div class="hoverline" id="s54-info"></div>
+        <div class="ent" id="s54-ent"></div>
+      </div>
+      <div class="panel-title" style="margin-top:12px">Top register: the comb</div>
+      <svg class="ampbars" id="s54-bars" viewBox="0 0 440 150" role="img" aria-label="Amplitude of each k after the measurement"></svg>
+    </div>
+  </div>
+
+  <details>
+    <summary>The math</summary>
+    <div class="body">
+      <p>Before the measurement (end of 5.3) the state is 2<sup>−m/2</sup> Σ<sub>k</sub> |k⟩|a<sup>k</sup> mod N⟩. Group the terms by their bottom value:</p>
+      <div class="formula">P(v) = Σ over k with a<sup>k</sup> ≡ v of |2<sup>−m/2</sup>|² = (number of such k) / 2<sup>m</sup></div>
+      <p>After reading v, only those terms remain. Rescaled, with A = the number of teeth (about 2<sup>m</sup>/r):</p>
+      <div class="formula">(1/√A) Σ<sub>j=0</sub><sup>A−1</sup> |k<sub>0</sub> + j·r⟩ ⊗ |v⟩</div>
+      <p>k<sub>0</sub> is the smallest k with a<sup>k</sup> ≡ v. It depends on which v you got, which is random. The spacing r does not.</p>
+    </div>
+  </details>
+  <details>
+    <summary>The code (eve/shor.py)</summary>
+    <div class="body">
+      <div class="formula" style="white-space:pre">v = f[rng.integers(len(f))]                           # measure the bottom register
+amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, rescale: the comb</div>
+      <p>Picking a random k and taking its value gives each v exactly the right probability, since values that appear for more k are more likely
+         to be picked. Measuring here also shrinks what the simulation stores, from 2<sup>m+L</sup> numbers (the whole grid) to 2<sup>m</sup> (one column).</p>
+    </div>
+  </details>
+  <details>
+    <summary>Why is this step optional?</summary>
+    <div class="body">
+      <p>After 5.3, nothing acts on the bottom register again. Whatever v you would get, the top register holds a comb with the same spacing r,
+         only shifted. In 5.5 the inverse QFT turns any such comb into peaks in the same places (the shift only changes phases, which a measurement
+         can't see). So measuring the bottom register, or not, gives the same probabilities for the final result.</p>
+    </div>
+  </details>
+</div>
+
+<div class="callout"><b>Common trip:</b> this measurement is optional. It helps us follow the math, and the simulation uses it to save memory,
+  but it doesn't change the final result. Real circuits often skip it.</div>
+<div class="callout"><b>Common trip:</b> the comb can't be read directly. Measuring the top register now gives one random tooth, and a single number
+  from a comb with an unknown starting point says nothing about the spacing. Getting the spacing out is the job of the inverse QFT, in 5.5.</div>
+
 </section>
 
 <!-- ====================================================================== -->
@@ -2016,8 +2101,8 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
 
   // wires for 5.3: counting qubits (in superposition) with control lines down to one multiplication gate each on the bottom register
   const consts53 = () => [...Array(S5.m).keys()].map(q => pw5(S5.a, 2 ** q, S5.N));
-  function drawWires53(j, pulse = null) {          // pulse = { q, t } with t in [0, 1] along the control line
-    const m = S5.m, svg = $("s53-wires"), c = consts53();
+  function drawWires53(j, pulse = null, opt = {}) { // pulse = { q, t } with t in [0, 1] along the control line; opt = { svg, meter, v }
+    const m = S5.m, svg = $(opt.svg || "s53-wires"), c = consts53();
     const rows = m <= 6 ? [...Array(m).keys()].map(q => ({ qs: [q] }))
       : [{ qs: [0] }, { qs: [1] }, { qs: [2] }, { qs: [...Array(m - 4).keys()].map(i => i + 3), dots: true }, { qs: [m - 1] }];
     const R = 30, yb = 20 + rows.length * R + 26, H = yb + 72, X0 = 112, X1 = 530, gx0 = 150, gstep = Math.min(78, (X1 - 30 - gx0) / Math.max(rows.length - 1, 1));
@@ -2041,7 +2126,13 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     h += `<text x="8" y="${yb + 5}">bottom</text><line x1="${X0}" y1="${yb}" x2="${gx0 - 26}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>`;
     for (let i = 0; i < rows.length; i++) { const a0 = gx0 + i * gstep + 26, a1 = i + 1 < rows.length ? gx0 + (i + 1) * gstep - 26 : X1;
       h += `<line x1="${a0}" y1="${yb}" x2="${a1}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>`; }
-    const out = j === 0 ? "|1⟩ (every k)" : j < m ? `${j} of ${m} gates` : `|a<tspan dy="-5" style="font-size:9px">k</tspan><tspan dy="5"> mod N⟩ (own k)</tspan>`;
+    let out = j === 0 ? "|1⟩ (every k)" : j < m ? `${j} of ${m} gates` : `|a<tspan dy="-5" style="font-size:9px">k</tspan><tspan dy="5"> mod N⟩ (own k)</tspan>`;
+    if (opt.meter) {                                // the optional measurement of the bottom register
+      const mx = X1 - 22;
+      h += `<rect x="${mx - 20}" y="${yb - 16}" width="40" height="32" rx="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>` +
+           `<path d="M${mx - 11} ${yb + 7} a11 11 0 0 1 22 0" fill="none" stroke="var(--accent)"/><line x1="${mx}" y1="${yb + 7}" x2="${mx + 9}" y2="${yb - 7}" stroke="var(--accent)"/>`;
+      out = opt.v == null ? "not measured yet" : `reads <tspan style="font-weight:600">${opt.v}</tspan> → |${opt.v}⟩`;
+    }
     h += `<text x="${X1 + 8}" y="${yb + 5}" style="font-size:12.5px">${out}</text>`;
     h += `<text x="8" y="${H - 26}" class="muted-t">|+⟩ = (|0⟩ + |1⟩)/√2: each counting qubit is in this state after its Hadamard (5.2).</text>`;
     h += `<text x="8" y="${H - 8}" class="muted-t">Gate j multiplies by a^(2^j) mod N = ${c.slice(0, Math.min(m, 6)).join(", ")}${m > 6 ? ", …" : ""} (for a = ${S5.a}, N = ${S5.N}), and acts only where qubit j is 1.</text>`;
@@ -2107,6 +2198,48 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   $("s53-k").addEventListener("change", () => s53b());
   document.addEventListener("s5change", () => { $("s53-j").max = S5.m; $("s53-j").value = 0; s53a(); s53b(); });
   drawCircuit($("circ-3"), 3);
+
+
+  // ---- 5.4 measuring the bottom register ----
+  let v54 = null;
+  function cycleValues() { const out = []; let x = 1; do { out.push(x); x = x * S5.a % S5.N; } while (x !== 1); return out; }
+  function s54() {
+    const N = S5.N, a = S5.a, m = S5.m, M = 2 ** m, vals = cycleValues(), r = vals.length;
+    if (v54 !== null && !vals.includes(v54)) v54 = null;
+    $("s54-vals").innerHTML = vals.map(x => `<button type="button" class="vbtn ${x === v54 ? "on" : ""}" data-v="${x}">${x}</button>`).join("");
+    $("s54-vals").querySelectorAll("button").forEach(bt => bt.addEventListener("click", () => { v54 = +bt.dataset.v; s54(); }));
+    drawWires53(m, null, { svg: "s54-wires", meter: true, v: v54 });
+    const f = [...Array(M).keys()].map(k => pw5(a, k, N));
+    const shown = Math.min(M, 16), c = consts53();
+    const showQ = m <= 6 ? [...Array(m).keys()].reverse() : [m - 1, "…", 2, 1, 0];
+    let t = `<tr><th>k</th>${showQ.map(q => q === "…" ? "<th>…</th>" : `<th>q<sub>${q}</sub></th>`).join("")}<th>a<sup>k</sup> mod ${N}</th><th></th></tr>`;
+    for (let k = 0; k < shown; k++) {
+      const keep = v54 === null || f[k] === v54;
+      const cls = v54 === null ? "" : keep ? "fire" : "later";
+      t += `<tr>${[`<td class="${cls}">${k}</td>`, ...showQ.map(q => q === "…" ? `<td class="${cls}">…</td>` : `<td class="${cls}">${(k >> q) & 1}</td>`),
+             `<td class="${cls}">${f[k]}</td>`, `<td class="${v54 === null ? "" : keep ? "" : "later"}" style="text-align:left">${v54 === null ? "" : keep ? "kept" : "gone"}</td>`].join("")}</tr>`;
+    }
+    $("s54-btab").innerHTML = t;
+    const kept = [...Array(M).keys()].filter(k => f[k] === v54), A = kept.length;
+    if (v54 === null) {
+      $("s54-read").innerHTML = `Not measured yet. Each value ${vals.join(", ")} would come up with probability about 1/${r}.`;
+      $("s54-bnote").textContent = M > shown ? `Showing k = 0 to ${shown - 1} of ${M}.` : "";
+      drawJoint($("s54-grid"), f.map((b, k) => ({ k, b, amp: 1 / Math.sqrt(M) })), $("s54-info"));
+      $("s54-ent").className = "ent yes"; $("s54-ent").innerHTML = "Still entangled (as at the end of 5.3).";
+      drawAmpBars($("s54-bars"), f.map(() => 1 / Math.sqrt(M)), { max: 1 });
+      return;
+    }
+    const amp = 1 / Math.sqrt(A), list = kept.slice(0, 8).join(", ") + (A > 8 ? ", …" : "");
+    $("s54-read").innerHTML = `Read v = <b>${v54}</b>, with probability ${A}/${M} = ${(A / M).toFixed(3)}. ` +
+      `Kept: k ∈ {${list}}, spacing <b>${r}</b> (= r), each amplitude 1/√${A} = ${amp.toFixed(3)}.`;
+    $("s54-bnote").innerHTML = `The kept k are exactly r = ${r} apart: a comb. ${M > shown ? `Showing k = 0 to ${shown - 1} of ${M}.` : ""}`;
+    drawJoint($("s54-grid"), kept.map(k => ({ k, b: v54, amp })), $("s54-info"));
+    $("s54-ent").className = "ent no"; $("s54-ent").innerHTML = "Only one column is lit: a product state again, <b>not entangled</b>: (comb) ⊗ |" + v54 + "⟩.";
+    drawAmpBars($("s54-bars"), f.map(b => b === v54 ? amp : 0), { max: 1 });
+  }
+  $("s54-meas").addEventListener("click", () => { const M = 2 ** S5.m, k = Math.floor(Math.random() * M); v54 = pw5(S5.a, k, S5.N); s54(); });
+  document.addEventListener("s5change", () => { v54 = null; s54(); });
+  drawCircuit($("circ-4"), 4);
 
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
   document.addEventListener("s5change", s51);

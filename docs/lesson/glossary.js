@@ -212,6 +212,20 @@ window.GLOSSARY = {
           "2^j is huge. Combining them according to the binary digits of k gives a^k mod N quickly. RSA uses the same " +
           "trick to compute m^e mod n.",
   },
+  measurement: {
+    title: "Measurement",
+    short: "Reading a register: you get one basis state at random, with probability |amplitude|², and the state becomes that basis state.",
+    long: "Measuring only part of a system (one register) gives a value v with probability equal to the total of all " +
+          "terms with that value. Afterwards only those terms remain, rescaled so the probabilities add up to 1 again. " +
+          "This sudden change is often called \"collapse\". If the registers were entangled, measuring one changes what the other can be.",
+  },
+  comb: {
+    title: "Comb",
+    short: "A state made of evenly spaced values with equal amplitude: k0, k0 + r, k0 + 2r, …",
+    long: "After measuring the bottom register, the top register holds a comb whose spacing is the period r and whose " +
+          "starting point k0 is random. A single measurement of it gives one random tooth, which says nothing about the " +
+          "spacing; the inverse quantum Fourier transform turns the spacing into something measurable.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
