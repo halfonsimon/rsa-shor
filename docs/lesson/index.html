@@ -250,15 +250,16 @@
   .dials { width: 100%; height: auto; display: block; }
   .dials text { fill: var(--muted); font: 10px system-ui, sans-serif; }
   .fpair { display: grid; grid-template-columns: minmax(0, 260px) 70px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 14px; }
-  @media (max-width: 760px) { .fpair { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .fpair { grid-template-columns: 1fr; } .fpair .ampbars { max-width: 440px; } }
   .fpair .mid { text-align: center; font-family: var(--mono); font-size: 14px; color: var(--accent); line-height: 2; }
   h4.part { font-size: 17px; margin: 28px 0 6px; }
   .chainpair { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 8px; }
   @media (max-width: 760px) { .chainpair { grid-template-columns: 1fr; } }
+  #s55c-chain { max-width: 340px; margin: 0 auto; }
   .chainpair svg, #s55b-prob, #s55c-bar { width: 100%; height: auto; display: block; }
   #s55c-chain text, #s55c-prob text, #s55b-prob text, #s55c-bar text { fill: var(--muted); font: 11px system-ui, sans-serif; }
   .why { font-size: 13.5px; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
-  .rowlab { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+  .rowlab { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
   .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
@@ -2031,15 +2032,15 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
          `<line x1="48" y1="${B}" x2="${end}" y2="${B}" stroke="${col(1)}" stroke-width="1.5"/>` +
          `<line x1="70" y1="${T + 8}" x2="80" y2="${T - 8}" stroke="${col(1)}"/><text x="84" y="${T - 10}" style="font-size:12px">m</text>` +
          `<line x1="70" y1="${B + 8}" x2="80" y2="${B - 8}" stroke="${col(1)}"/><text x="84" y="${B - 10}" style="font-size:12px">L</text></g>`;
-    if (upto >= 2) h += `<g class="${cls(2)}"><rect x="${XS[2] - 22}" y="${T - 18}" width="44" height="36" rx="5" fill="var(--surface)" stroke="${col(2)}" stroke-width="1.5"/>` +
-                        `<text x="${XS[2]}" y="${T + 5}" text-anchor="middle">H<tspan dy="-6" style="font-size:9px">⊗m</tspan></text></g>`;
-    if (upto >= 3) h += `<g class="${cls(3)}"><circle cx="${XS[3]}" cy="${T}" r="5" fill="${col(3)}"/><line x1="${XS[3]}" y1="${T}" x2="${XS[3]}" y2="${B - 18}" stroke="${col(3)}" stroke-width="1.5"/>` +
+    if (upto >= 2) h += `<rect x="${XS[2] - 22}" y="${T - 18}" width="44" height="36" rx="5" fill="var(--surface)"/><g class="${cls(2)}"><rect x="${XS[2] - 22}" y="${T - 18}" width="44" height="36" rx="5" fill="var(--surface)" stroke="${col(2)}" stroke-width="1.5"/>` +
+                        `<text x="${XS[2] - 4}" y="${T + 5}" text-anchor="end">H</text><text x="${XS[2] - 1}" y="${T - 3}" style="font-size:9px">⊗m</text></g>`;
+    if (upto >= 3) h += `<rect x="${XS[3] - 30}" y="${B - 18}" width="60" height="36" rx="5" fill="var(--surface)"/><g class="${cls(3)}"><circle cx="${XS[3]}" cy="${T}" r="5" fill="${col(3)}"/><line x1="${XS[3]}" y1="${T}" x2="${XS[3]}" y2="${B - 18}" stroke="${col(3)}" stroke-width="1.5"/>` +
                         `<rect x="${XS[3] - 30}" y="${B - 18}" width="60" height="36" rx="5" fill="var(--surface)" stroke="${col(3)}" stroke-width="1.5"/>` +
                         `<text x="${XS[3]}" y="${B + 5}" text-anchor="middle">U<tspan dy="-6" style="font-size:9px">k</tspan></text></g>`;
     if (upto >= 4) h += `<g class="${cls(4)}"><rect x="${XS[4] - 20}" y="${B - 16}" width="40" height="32" rx="5" fill="var(--surface)" stroke="${col(4)}" stroke-width="1.5" stroke-dasharray="4 3"/>` +
                         `<path d="M${XS[4] - 11} ${B + 7} a11 11 0 0 1 22 0" fill="none" stroke="${col(4)}"/><line x1="${XS[4]}" y1="${B + 7}" x2="${XS[4] + 9}" y2="${B - 7}" stroke="${col(4)}"/>` +
                         (full ? "" : `<text x="${XS[4]}" y="${B + 32}" text-anchor="middle" style="font-size:11px;fill:var(--muted)">optional</text>`) + `</g>`;
-    if (upto >= 5) h += `<g class="${cls(5)}"><rect x="${XS[5] - 24}" y="${T - 18}" width="48" height="36" rx="5" fill="var(--surface)" stroke="${col(5)}" stroke-width="1.5"/>` +
+    if (upto >= 5) h += `<rect x="${XS[5] - 24}" y="${T - 18}" width="48" height="36" rx="5" fill="var(--surface)"/><g class="${cls(5)}"><rect x="${XS[5] - 24}" y="${T - 18}" width="48" height="36" rx="5" fill="var(--surface)" stroke="${col(5)}" stroke-width="1.5"/>` +
                         `<text x="${XS[5]}" y="${T + 5}" text-anchor="middle">F<tspan dy="-6" style="font-size:9px">†</tspan></text></g>`;
     if (upto >= 6) h += `<g class="${cls(6)}"><rect x="${XS[6] - 20}" y="${T - 16}" width="40" height="32" rx="5" fill="var(--surface)" stroke="${col(6)}" stroke-width="1.5"/>` +
                         `<path d="M${XS[6] - 11} ${T + 7} a11 11 0 0 1 22 0" fill="none" stroke="${col(6)}"/><line x1="${XS[6]}" y1="${T + 7}" x2="${XS[6] + 9}" y2="${T - 7}" stroke="${col(6)}"/>` +
@@ -2284,7 +2285,7 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     const m = S5.m, svg = $(opt.svg || "s53-wires"), c = consts53();
     const rows = m <= 6 ? [...Array(m).keys()].map(q => ({ qs: [q] }))
       : [{ qs: [0] }, { qs: [1] }, { qs: [2] }, { qs: [...Array(m - 4).keys()].map(i => i + 3), dots: true }, { qs: [m - 1] }];
-    const R = 30, yb = 20 + rows.length * R + 26, H = yb + 72, X0 = 112, X1 = 530, gx0 = 150, gstep = Math.min(78, (X1 - 30 - gx0) / Math.max(rows.length - 1, 1));
+    const R = 30, yb = 20 + rows.length * R + 26, H = yb + 72, X0 = 112, X1 = 530, gx0 = 150, gstep = Math.min(78, ((opt.meter ? X1 - 86 : X1 - 30) - gx0) / Math.max(rows.length - 1, 1));
     svg.setAttribute("viewBox", `0 0 680 ${H}`);
     let h = "";
     rows.forEach((row, i) => {
@@ -2424,9 +2425,9 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   // ---- 5.5 part A: waves ----
   // one row of dials: amplitude of k drawn as an arrow (angle 0 to the right, anticlockwise); amps = [{re, im}]
   function drawDials(svg, amps, opts = {}) {
-    const M = amps.length, n = Math.min(M, opts.limit || 32), W = 660, w = W / n, R = Math.min(n <= 8 ? 30 : 15, w / 2 - 2), cy = R + 6;
+    const M = amps.length, n = Math.min(M, opts.limit || 32), W = 660, w = W / n, R = Math.min(n <= 8 ? 30 : 15, w / 2 - 3), cy = R + 6;
     const mag = amps.map(z => Math.hypot(z.re, z.im)), mx = opts.max || Math.max(...mag, 1e-9);
-    const curve = opts.curve, H = cy + R + 18 + (curve ? 76 : 0) + (M > n ? 14 : 0);
+    const curve = opts.curve, H = cy + R + 18 + (curve ? 76 : 0) + (M > n ? 18 : 0);
     svg.setAttribute("viewBox", `0 0 680 ${H}`);
     let h = "";
     for (let k = 0; k < n; k++) {
@@ -2562,7 +2563,7 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     for (let i = 1; i <= upto; i++) {
       const p0 = pts[i - 1], p1 = pts[i], dx = X(p1) - X(p0), dy = Y(p1) - Y(p0), d = Math.hypot(dx, dy) || 1, ox = dy / d * lane, oy = -dx / d * lane;
       h += `<line x1="${X(p0) + ox}" y1="${Y(p0) + oy}" x2="${X(p1) + ox}" y2="${Y(p1) + oy}" stroke="${i === upto && upto < A ? "var(--accent)" : "var(--muted)"}" ` +
-           `stroke-width="${A > 40 ? 1.2 : 2}" stroke-linecap="round" ${A <= 16 ? 'marker-end="url(#ah55)"' : ""}/>`;
+           `stroke-width="${A > 40 ? 1.2 : 2}" stroke-linecap="round" ${A <= 8 ? 'marker-end="url(#ah55)"' : ""}/>`;
     }
     const end = pts[upto], res = Math.hypot(end[0], end[1]);
     if (upto === A) h += `<line x1="${cx}" y1="${cy}" x2="${X(end)}" y2="${Y(end)}" stroke="var(--bad)" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>`;
