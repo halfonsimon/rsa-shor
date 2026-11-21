@@ -255,8 +255,9 @@
   h4.part { font-size: 17px; margin: 28px 0 6px; }
   .chainpair { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 8px; }
   @media (max-width: 760px) { .chainpair { grid-template-columns: 1fr; } }
-  .chainpair svg, #s55b-prob { width: 100%; height: auto; display: block; }
-  #s55c-chain text, #s55c-prob text, #s55b-prob text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  .chainpair svg, #s55b-prob, #s55c-bar { width: 100%; height: auto; display: block; }
+  #s55c-chain text, #s55c-prob text, #s55b-prob text, #s55c-bar text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  .why { font-size: 13.5px; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
   .rowlab { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
   .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
@@ -1305,19 +1306,35 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
 
 <div class="lab" id="s55c-lab">
   <h3>The chain of arrows for one outcome y</h3>
-  <p class="lab-hint">Move y, or click a bar in the chart. A straight chain fills the picture; small, curled-up chains are shown enlarged, with the factor written underneath.</p>
+  <p class="lab-hint">Pick an outcome y. Each tooth gives one arrow (the dials). Press "Add them" to lay the arrows head to tail; the distance from the start
+     to the end is the amplitude of y. Start with the three presets.</p>
   <div class="controls">
+    <div id="s55c-presets"></div>
+  </div>
+  <div class="controls" style="margin-top:4px">
     <label style="flex:1;min-width:240px">Outcome y: <span class="mono" id="s55c-yo"></span>
-      <input type="range" id="s55c-y" min="0" max="15" step="1" value="1" style="width:100%"></label>
+      <input type="range" id="s55c-y" min="0" max="15" step="1" value="4" style="width:100%"></label>
     <button type="button" id="s55c-prev">← previous peak</button>
     <button type="button" id="s55c-next">next peak →</button>
   </div>
   <div class="controls" style="margin-top:4px"><div>Comb for v = <span id="s55c-vals"></span></div></div>
-  <div class="chainpair">
-    <svg id="s55c-chain" viewBox="0 0 340 340" role="img" aria-label="The arrows of one outcome laid head to tail"></svg>
-    <svg id="s55c-prob" viewBox="0 0 680 160" role="img" aria-label="Probability of each outcome y, with the chosen y marked"></svg>
+  <div class="panel-title" style="margin-top:8px">Step 1. One arrow per tooth, pointing at −k·y/M of a circle</div>
+  <svg class="dials" id="s55c-dials" role="img" aria-label="One arrow per tooth"></svg>
+  <div class="controls" style="margin-top:6px">
+    <button type="button" id="s55c-add">▶ Add them head to tail</button>
+    <span class="note" id="s55c-addnote"></span>
   </div>
-  <div class="mono" id="s55c-read" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+  <div class="panel-title" style="margin-top:6px">Step 2. The arrows head to tail</div>
+  <div class="chainpair">
+    <svg id="s55c-chain" viewBox="0 0 340 330" role="img" aria-label="The arrows of one outcome laid head to tail"></svg>
+    <div>
+      <div class="panel-title">Length of the red line, against a peak</div>
+      <svg id="s55c-bar" viewBox="0 0 680 64" role="img" aria-label="Length of the chain compared with a peak"></svg>
+      <div class="panel-title" style="margin-top:10px">P(y) for every y (click a bar to choose it)</div>
+      <svg id="s55c-prob" viewBox="0 0 680 160" role="img" aria-label="Probability of each outcome y, with the chosen y marked"></svg>
+    </div>
+  </div>
+  <div class="mono" id="s55c-read" style="font-size:13.5px;margin-top:8px;line-height:1.8"></div>
 </div>
 <p>Changing v shifts the comb. That rotates every arrow by the same angle, so the whole chain turns but keeps its length: the probabilities do not depend on
    which v was measured. (For N = 21 the number of teeth can differ by one between values of v, so the lengths change very slightly.)</p>
@@ -2407,18 +2424,19 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   // ---- 5.5 part A: waves ----
   // one row of dials: amplitude of k drawn as an arrow (angle 0 to the right, anticlockwise); amps = [{re, im}]
   function drawDials(svg, amps, opts = {}) {
-    const M = amps.length, n = Math.min(M, 32), W = 660, w = W / n, R = Math.min(n <= 8 ? 30 : 15, w / 2 - 2), cy = R + 6;
+    const M = amps.length, n = Math.min(M, opts.limit || 32), W = 660, w = W / n, R = Math.min(n <= 8 ? 30 : 15, w / 2 - 2), cy = R + 6;
     const mag = amps.map(z => Math.hypot(z.re, z.im)), mx = opts.max || Math.max(...mag, 1e-9);
-    const curve = opts.curve, H = cy + R + 18 + (curve ? 76 : 0);
+    const curve = opts.curve, H = cy + R + 18 + (curve ? 76 : 0) + (M > n ? 14 : 0);
     svg.setAttribute("viewBox", `0 0 680 ${H}`);
     let h = "";
     for (let k = 0; k < n; k++) {
       const cx = 10 + w * (k + 0.5), z = amps[k], L = mag[k] / mx * R, ang = Math.atan2(z.im, z.re);
-      h += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)"/>`;
+      const hi = opts.hi === k, used = opts.used != null && k < opts.used && !hi;
+      h += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${hi ? "var(--accent-soft)" : "none"}" stroke="${hi ? "var(--accent)" : "var(--border)"}" stroke-width="${hi ? 2 : 1}" opacity="${used ? 0.45 : 1}"/>`;
       if (L > 0.3) { const x2 = cx + L * Math.cos(ang), y2 = cy - L * Math.sin(ang);
         h += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${opts.color || "var(--accent)"}" stroke-width="2" stroke-linecap="round"/>` +
              `<circle cx="${x2}" cy="${y2}" r="2.2" fill="${opts.color || "var(--accent)"}"/>`; }
-      if (n <= 16 || k % 4 === 0) h += `<text x="${cx}" y="${cy + R + 13}" text-anchor="middle">${k}</text>`;
+      if (n <= 16 || k % 4 === 0) h += `<text x="${cx}" y="${cy + R + 13}" text-anchor="middle">${opts.labels ? opts.labels[k] : k}</text>`;
     }
     if (curve) {
       // the arrow's two shadows: on the horizontal axis (real part, cos) and on the vertical axis (imaginary part, sin)
@@ -2432,7 +2450,7 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
       h += `<text x="10" y="${y0 + A + 16}" style="fill:var(--accent)">— real part (cos of the angle)</text>` +
            `<text x="${10 + W}" y="${y0 + A + 16}" text-anchor="end" style="fill:var(--bad)">- - imaginary part (sin of the angle)</text>`;
     }
-    if (M > n) h += `<text x="${10 + W}" y="${H - 2}" text-anchor="end">showing k = 0 to ${n - 1} of ${M}</text>`;
+    if (M > n) h += `<text x="${10 + W}" y="${H - 2}" text-anchor="end">${opts.labels ? `showing the first ${n} of ${M} teeth` : `showing k = 0 to ${n - 1} of ${M}`}</text>`;
     svg.innerHTML = h;
   }
   const wave = (j, M) => [...Array(M).keys()].map(k => ({ re: Math.cos(2 * Math.PI * j * k / M) / Math.sqrt(M), im: Math.sin(2 * Math.PI * j * k / M) / Math.sqrt(M) }));
@@ -2490,7 +2508,9 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   function vButtons(id, ci) {
     const el = $(id);
     el.innerHTML = ci.vals.map(x => `<button type="button" class="vbtn ${x === ci.v ? "on" : ""}" data-v="${x}">${x}</button>`).join("") +
-      (v54 === null ? ` <span class="muted" style="font-size:13px">(not measured in 5.4 yet, so v = 1 is used)</span>` : "");
+      (v54 === null ? ` <span class="muted" style="font-size:13px">(not measured in 5.4 yet, so v = 1 is used)</span>` : "") +
+      `<div class="why">v = ${ci.v}: ${ci.a}<sup>k</sup> mod ${ci.N} = ${ci.v} first at k = ${ci.k0}, and again every r = ${ci.r} steps, so the teeth are ` +
+      `k = ${ci.teeth.slice(0, 6).join(", ")}${ci.A > 6 ? ", …" : ""} (${ci.A} teeth).</div>`;
     el.querySelectorAll("button").forEach(bt => bt.addEventListener("click", () => { v54 = +bt.dataset.v; s54(); s55b(); s55c(); }));
   }
   const fmt = x => Number.isInteger(x) ? `${x}` : x.toFixed(2);
@@ -2524,37 +2544,82 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   $("s55b-n").addEventListener("input", s55b);
   document.addEventListener("s5change", () => { $("s55b-n").value = 1; s55b(); });
 
-  function s55c() {
-    const ci = combInfo(), { M, r, teeth, A } = ci, sl = $("s55c-y");
-    vButtons("s55c-vals", ci);
-    sl.max = M - 1; if (+sl.value > M - 1) sl.value = 1;
-    const y = +sl.value; $("s55c-yo").textContent = `${y}`;
-    // the chain: one arrow per tooth, length 1/√(AM), angle −k·y/M of a circle, laid head to tail
-    const len = 1 / Math.sqrt(A * M), pts = [[0, 0]];
-    teeth.forEach(k => { const t = -2 * Math.PI * ((k * y) % M) / M, [px, py] = pts[pts.length - 1]; pts.push([px + len * Math.cos(t), py + len * Math.sin(t)]); });
-    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
-    const [xa, xb, ya, yb] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const base = 280 / (A * len), dim = Math.max(xb - xa, yb - ya) * base;     // base: a straight chain is 280 units long
-    const zoom = dim < 70 ? Math.min(30, 200 / Math.max(dim, 1e-6)) : 1, sc = base * zoom;
-    const mx0 = (xa + xb) / 2, my0 = (ya + yb) / 2, X = q => 170 + (q[0] - mx0) * sc, Y = q => 160 - (q[1] - my0) * sc;
-    let h = "";
-    for (let i = 1; i < pts.length; i++)
-      h += `<line x1="${X(pts[i - 1])}" y1="${Y(pts[i - 1])}" x2="${X(pts[i])}" y2="${Y(pts[i])}" stroke="${i === 1 ? "var(--text)" : "var(--muted)"}" stroke-width="${A > 40 ? 1.2 : 1.8}" stroke-linecap="round"/>` +
-           (A <= 40 ? `<circle cx="${X(pts[i])}" cy="${Y(pts[i])}" r="1.8" fill="var(--muted)"/>` : "");
-    const end = pts[pts.length - 1], res = Math.hypot(end[0], end[1]);
-    h += `<line x1="${X(pts[0])}" y1="${Y(pts[0])}" x2="${X(end)}" y2="${Y(end)}" stroke="var(--bad)" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>` +
-         `<circle cx="${X(pts[0])}" cy="${Y(pts[0])}" r="3.5" fill="var(--text)"/><circle cx="${X(end)}" cy="${Y(end)}" r="3.5" fill="var(--bad)"/>` +
-         `<text x="6" y="318">dark: first arrow · red: start to end</text>` +
-         `<text x="6" y="334">${zoom > 1 ? `shown ${zoom.toFixed(1)}× larger than a peak's scale` : "same scale as a peak"}</text>`;
+  let anim55 = null;                                   // timer of the "Add them" animation
+  function chainParts(ci, y) {
+    const { M, teeth, A } = ci, len = 1 / Math.sqrt(A * M);
+    const ang = teeth.map(k => -2 * Math.PI * ((k * y) % M) / M);
+    const pts = [[0, 0]]; ang.forEach(t => { const [px, py] = pts[pts.length - 1]; pts.push([px + len * Math.cos(t), py + len * Math.sin(t)]); });
+    return { len, ang, pts };
+  }
+  function drawChain(ci, y, upto) {
+    const { A } = ci, { len, pts } = chainParts(ci, y);
+    const Rmax = 140, sc = Rmax / (A * len), cx = 170, cy = 165, X = q => cx + q[0] * sc, Y = q => cy - q[1] * sc;
+    const lane = A <= 16 ? 4 : 0;                       // small sideways shift so arrows going back over the same line stay visible
+    let h = `<defs><marker id="ah55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">` +
+            `<path d="M0 0 L10 5 L0 10 Z" fill="var(--muted)"/></marker></defs>` +
+            `<circle cx="${cx}" cy="${cy}" r="${Rmax}" fill="none" stroke="var(--border)" stroke-dasharray="4 4"/>` +
+            `<text x="${cx}" y="${cy - Rmax - 8}" text-anchor="middle">dashed circle: the length of a peak (all arrows lined up)</text>`;
+    for (let i = 1; i <= upto; i++) {
+      const p0 = pts[i - 1], p1 = pts[i], dx = X(p1) - X(p0), dy = Y(p1) - Y(p0), d = Math.hypot(dx, dy) || 1, ox = dy / d * lane, oy = -dx / d * lane;
+      h += `<line x1="${X(p0) + ox}" y1="${Y(p0) + oy}" x2="${X(p1) + ox}" y2="${Y(p1) + oy}" stroke="${i === upto && upto < A ? "var(--accent)" : "var(--muted)"}" ` +
+           `stroke-width="${A > 40 ? 1.2 : 2}" stroke-linecap="round" ${A <= 16 ? 'marker-end="url(#ah55)"' : ""}/>`;
+    }
+    const end = pts[upto], res = Math.hypot(end[0], end[1]);
+    if (upto === A) h += `<line x1="${cx}" y1="${cy}" x2="${X(end)}" y2="${Y(end)}" stroke="var(--bad)" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>`;
+    h += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="var(--text)"/>` + (upto === A ? `<circle cx="${X(end)}" cy="${Y(end)}" r="3.5" fill="var(--bad)"/>` : "") +
+         `<text x="${cx}" y="${cy + Rmax + 20}" text-anchor="middle">black dot: start · red line: start to end = the amplitude</text>`;
     $("s55c-chain").innerHTML = h;
+    return res;
+  }
+  function drawLenBar(res, peak) {
+    const x0 = 10, W = 600, f = Math.min(res / peak, 1);
+    $("s55c-bar").innerHTML = `<rect x="${x0}" y="10" width="${W}" height="18" rx="4" fill="var(--soft)" stroke="var(--border)"/>` +
+      `<rect x="${x0}" y="10" width="${Math.max(W * f, f > 0 ? 1.5 : 0)}" height="18" rx="4" fill="var(--bad)" opacity="0.85"/>` +
+      `<text x="${x0}" y="46">0</text><text x="${x0 + W}" y="46" text-anchor="end">peak: ${peak.toFixed(4)}</text>` +
+      `<text x="${x0 + W / 2}" y="46" text-anchor="middle">${res.toFixed(4)} (${(100 * f).toFixed(1)}% of a peak)</text>`;
+  }
+  function s55c(animate = false) {
+    const ci = combInfo(), { M, r, teeth, A } = ci, sl = $("s55c-y");
+    if (anim55) { clearInterval(anim55); anim55 = null; }
+    vButtons("s55c-vals", ci);
+    sl.max = M - 1; if (+sl.value > M - 1) sl.value = Math.round(M / r);
+    const y = +sl.value; $("s55c-yo").textContent = `${y}`;
+    // presets: whole, half and quarter turn per tooth
+    const pre = [["whole turn", Math.round(M / r)], ["half turn", Math.round(M / (2 * r))], ["quarter turn", Math.round(M / (4 * r))]];
+    const want = { "whole turn": 1, "half turn": 0.5, "quarter turn": 0.25 };
+    $("s55c-presets").innerHTML = "Presets: " + pre.map(([nm, py]) => { const exact = Math.abs(r * py / M - want[nm]) < 1e-9;
+      return `<button type="button" class="vbtn ${py === y ? "on" : ""}" data-y="${py}">y = ${py}: ${exact ? "" : "about "}a ${nm} per tooth</button>`; }).join("");
+    $("s55c-presets").querySelectorAll("button").forEach(bt => bt.addEventListener("click", () => { sl.value = bt.dataset.y; s55c(true); }));
+    const { len, ang } = chainParts(ci, y), lim = 16;
+    const dialAmps = ang.map(t => C(len * Math.cos(t), len * Math.sin(t)));
+    const labels = teeth.map(k => `k=${k}`);
+    const dials = (hi, used) => drawDials($("s55c-dials"), dialAmps, { limit: lim, labels, max: len, hi, used, color: "var(--muted)" });
+    $("s55c-addnote").textContent = A > lim ? `All ${A} arrows are added; only the first ${lim} dials are shown.` : "";
     const P = probs(ci); drawProb($("s55c-prob"), P, ci, y);
     $("s55c-prob").querySelectorAll("rect[data-y]").forEach(el => el.addEventListener("click", () => { sl.value = el.dataset.y; s55c(); }));
-    const step = r * y / M, frac = step - Math.floor(step), whole = Math.abs(frac) < 1e-9;
-    $("s55c-read").innerHTML = `${A} teeth, so ${A} arrows, each of length 1/√(${A}·${M}) = ${len.toFixed(4)}. ` +
-      `From one tooth to the next the angle changes by r·y/M = ${r}·${y}/${M} = ${whole ? step : step.toFixed(3)} of a circle` +
-      (whole ? `, a whole number of turns: every arrow points the same way. <b>A peak.</b>` :
-               `; only the part after the decimal point matters (${frac.toFixed(3)} of a circle), so the chain ${frac > 0.06 && frac < 0.94 ? "curls up" : "bends slowly"}.`) +
-      `<br>Distance from start to end: ${res.toFixed(4)}, so P(y = ${y}) = ${res.toFixed(4)}² = <b>${(res * res).toFixed(4)}</b>.`;
+    const peak = A * len;
+    const finish = () => {
+      dials(null, null);
+      const res = drawChain(ci, y, A); drawLenBar(res, peak);
+      const step = r * y / M, frac = step - Math.floor(step), off = Math.min(frac, 1 - frac);
+      const what = off < 1e-9 ? "a whole number of turns: every arrow points the same way, the chain is a straight line. <b>A peak.</b>"
+        : res < 1e-9 && Math.abs(frac - 0.5) < 1e-9 ? "half a turn: the arrows alternate direction and cancel in pairs. The chain ends where it started."
+        : res < 1e-9 ? "the arrows go evenly all the way round and come back to the start: they cancel completely."
+        : off < 0.1 ? "almost a whole number of turns: the chain bends gently into an arc. Most of the length survives, but not all of it: that loss is leakage."
+        : "the chain curls round on itself, so most of the arrows cancel.";
+      $("s55c-read").innerHTML =
+        `Turn per tooth: r·y/M = ${r}·${y}/${M} = ${Number.isInteger(step) ? step : step.toFixed(3)} of a circle` + (step > 1 && !Number.isInteger(step) ? ` (whole turns change nothing, so only ${frac.toFixed(3)} counts)` : "") +
+        `<br>What the chain does: ${what}` +
+        `<br>Length = ${res.toFixed(4)} (a peak would be ${peak.toFixed(4)}), so P(y = ${y}) = length² = <b>${(res * res).toFixed(4)}</b>.`;
+    };
+    if (!animate) { finish(); return; }
+    // animation: add the arrows one at a time, highlighting the dial being added
+    let i = 0; const dt = A <= 16 ? 450 : Math.max(15, 2500 / A);
+    $("s55c-read").innerHTML = "Adding the arrows one at a time…"; drawLenBar(0, peak); dials(0, 0); drawChain(ci, y, 0);
+    anim55 = setInterval(() => {
+      i++; if (i > A) { clearInterval(anim55); anim55 = null; finish(); return; }
+      dials(i - 1 < lim ? i - 1 : null, i - 1); drawChain(ci, y, i);
+    }, dt);
   }
   function jumpPeak(dir) {
     const ci = combInfo(), M = ci.M, y = +$("s55c-y").value;
@@ -2562,12 +2627,13 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     const uniq = [...new Set(peaks)];
     let t = dir > 0 ? uniq.find(p => p > y) : [...uniq].reverse().find(p => p < y);
     if (t === undefined) t = dir > 0 ? uniq[0] : uniq[uniq.length - 1];
-    $("s55c-y").value = t; s55c();
+    $("s55c-y").value = t; s55c(true);
   }
-  $("s55c-y").addEventListener("input", s55c);
+  $("s55c-y").addEventListener("input", () => s55c());
+  $("s55c-add").addEventListener("click", () => s55c(true));
   $("s55c-prev").addEventListener("click", () => jumpPeak(-1));
   $("s55c-next").addEventListener("click", () => jumpPeak(1));
-  document.addEventListener("s5change", () => { $("s55c-y").value = 1; s55c(); });
+  document.addEventListener("s5change", () => { const sl = $("s55c-y"); sl.max = 2 ** S5.m - 1; sl.value = Math.round(2 ** S5.m / cycleValues().length); s55c(); });
   // keep B and C in step with a measurement made in 5.4
   $("s54-meas").addEventListener("click", () => { s55b(); s55c(); });
   $("s54-vals").addEventListener("click", e => { if (e.target.closest("button")) { s55b(); s55c(); } });
