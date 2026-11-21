@@ -239,6 +239,12 @@
   ol.steps li { margin: 4px 0; }
   .vbtn { font-size: 13px; padding: 3px 10px; margin: 0 4px 4px 0; }
   .vbtn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .dials { width: 100%; height: auto; display: block; }
+  .dials text { fill: var(--muted); font: 10px system-ui, sans-serif; }
+  .fpair { display: grid; grid-template-columns: minmax(0, 260px) 70px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 14px; }
+  @media (max-width: 760px) { .fpair { grid-template-columns: 1fr; } }
+  .fpair .mid { text-align: center; font-family: var(--mono); font-size: 14px; color: var(--accent); line-height: 2; }
+  .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
   .tcard h4 { margin: 0 0 6px; font-size: 15px; }
@@ -759,7 +765,7 @@
   <li><a href="#s5-2">Hadamards: every k at once</a></li>
   <li><a href="#s5-3">Controlled-U<sup>k</sup>: computing a<sup>k</sup> mod N</a></li>
   <li><a href="#s5-4">Measuring the bottom register (optional)</a></li>
-  <li class="soon">The inverse quantum Fourier transform</li>
+  <li><a href="#s5-5">The inverse quantum Fourier transform</a></li>
   <li class="soon">Measuring the top register: y</li>
   <li class="soon">Advanced: the whiteboard's route (phase estimation)</li>
 </ol>
@@ -1135,7 +1141,7 @@ for _ in range(m):                        # one round per counting qubit j
     <div class="body">
       <p>Before the measurement (end of 5.3) the state is 2<sup>−m/2</sup> Σ<sub>k</sub> |k⟩|a<sup>k</sup> mod N⟩. Group the terms by their bottom value:</p>
       <div class="formula">P(v) = Σ over k with a<sup>k</sup> ≡ v of |2<sup>−m/2</sup>|² = (number of such k) / 2<sup>m</sup></div>
-      <p>After reading v, only those terms remain. Rescaled, with A = the number of teeth (about 2<sup>m</sup>/r):</p>
+      <p>After reading v, only those terms remain. Rescaled, with A = the number of <span class="term" data-term="tooth">teeth</span> (about 2<sup>m</sup>/r):</p>
       <div class="formula">(1/√A) Σ<sub>j=0</sub><sup>A−1</sup> |k<sub>0</sub> + j·r⟩ ⊗ |v⟩</div>
       <p>k<sub>0</sub> is the smallest k with a<sup>k</sup> ≡ v. It depends on which v you got, which is random. The spacing r does not.</p>
     </div>
@@ -1161,8 +1167,88 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
 
 <div class="callout"><b>Common trip:</b> this measurement is optional. It helps us follow the math, and the simulation uses it to save memory,
   but it doesn't change the final result. Real circuits often skip it.</div>
-<div class="callout"><b>Common trip:</b> the comb can't be read directly. Measuring the top register now gives one random tooth, and a single number
+<div class="callout"><b>Common trip:</b> the comb can't be read directly. Measuring the top register now gives one random <span class="term" data-term="tooth">tooth</span>, and a single number
   from a comb with an unknown starting point says nothing about the spacing. Getting the spacing out is the job of the inverse QFT, in 5.5.</div>
+
+<!-- ---------------- 5.5 inverse QFT ---------------- -->
+<h3 class="stage" id="s5-5"><span class="num">5.5</span>The inverse quantum Fourier transform</h3>
+<svg class="circuit" id="circ-5" viewBox="0 0 680 190" role="img" aria-label="The circuit so far, with the inverse QFT on the top register"></svg>
+
+<p>
+  After 5.4 the top register holds a comb: values of k spaced exactly r apart, starting at an unknown point. The period is in the
+  <i>pattern</i>, not in any single value, so measuring now would be useless. The inverse
+  <span class="term" data-term="qft">quantum Fourier transform</span>, F<sup>†</sup>, turns that pattern into something a measurement can read.
+  To see how, we first need one new idea: describing a state as a set of <b>waves</b>.
+</p>
+
+<h4 style="margin:22px 0 4px">Part A: what a wave is, and what F and F<sup>†</sup> do</h4>
+<p>
+  Every amplitude is a number, and a complex number can be drawn as an arrow: its length is its size, and its direction is its
+  <span class="term" data-term="phase">phase</span>. The number e<sup>iθ</sup> is the arrow of length 1 pointing at angle θ
+  (e<sup>iθ</sup> = cos θ + i sin θ). Using M = 2<sup>m</sup> for the number of values of k:
+</p>
+<div class="def">
+  <b>The wave with frequency j</b> is the state
+  <div class="formula" style="margin:8px 0">|φ<sub>j</sub>⟩ = (1/√M) Σ<sub>k=0</sub><sup>M−1</sup> e<sup>2πi·j·k/M</sup> |k⟩</div>
+  Read it term by term: every k has an amplitude of the same size, 1/√M, so all values of k are equally likely, just like after the Hadamards.
+  Only the <b>direction</b> of the arrow changes: for k it points at angle 2π·j·k/M, so it turns by j/M of a full circle at each step of k.
+  Across all M values of k it makes exactly j full turns: that is what "frequency j" means. The M waves j = 0, 1, …, M − 1 form a second
+  <span class="term" data-term="fourierBasis">basis</span>, alongside the number states |0⟩, …, |M − 1⟩.
+</div>
+
+<div class="lab" id="s55a-lab">
+  <h3>Wave explorer</h3>
+  <p class="lab-hint">Each dial is the amplitude of one value of k, drawn as an arrow (angle 0 points right, angles turn anticlockwise).
+     Move j to change the frequency.</p>
+  <div class="controls">
+    <label style="flex:1;min-width:240px">Frequency j: <span class="mono" id="s55-jo"></span>
+      <input type="range" id="s55-j" min="0" max="15" step="1" value="1" style="width:100%"></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="s55-re"> also draw the real part as a curve</label>
+  </div>
+  <svg class="dials" id="s55-dials" role="img" aria-label="The amplitude of each k drawn as an arrow"></svg>
+  <div class="mono" id="s55-read" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+
+  <div class="fpair">
+    <div>
+      <div class="panel-title">The number state |j⟩</div>
+      <svg class="ampbars" id="s55-num" viewBox="0 0 440 150" role="img" aria-label="The number state j"></svg>
+    </div>
+    <div class="mid">F →<br>← F<sup>†</sup></div>
+    <div>
+      <div class="panel-title">The wave |φ<sub>j</sub>⟩ (first values of k; the full wave is the row above)</div>
+      <svg class="dials" id="s55-wave" role="img" aria-label="The wave with frequency j"></svg>
+    </div>
+  </div>
+  <p style="font-size:15px;margin:10px 0 0">
+    <b>F turns the number |j⟩ into the wave |φ<sub>j</sub>⟩</b>, and <b>F<sup>†</sup> turns the wave back into the number</b>. In the circuit we only
+    apply F<sup>†</sup>: it reads "which wave is this?" and writes the answer as a number, which a measurement can then see.
+  </p>
+
+  <details>
+    <summary>The math</summary>
+    <div class="body">
+      <p>As formulas, with ω = e<sup>2πi/M</sup> (one M-th of a turn):</p>
+      <div class="formula">F|j⟩ = (1/√M) Σ<sub>k</sub> ω<sup>j·k</sup> |k⟩ = |φ<sub>j</sub>⟩ &nbsp;&nbsp;&nbsp; F<sup>†</sup>|k⟩ = (1/√M) Σ<sub>y</sub> ω<sup>−k·y</sup> |y⟩</div>
+      <p>For M = 4, ω = i, so the arrows can only point at 1, i, −1, −i. Column j of F is the wave |φ<sub>j</sub>⟩; F<sup>†</sup> is the conjugate
+         transpose (F is symmetric, so this just turns i into −i):</p>
+      <div class="formula" style="white-space:pre;line-height:1.5">F = ½ ┌ 1   1   1   1 ┐          F† = ½ ┌ 1   1   1   1 ┐
+      │ 1   i  −1  −i │               │ 1  −i  −1   i │
+      │ 1  −1   1  −1 │               │ 1  −1   1  −1 │
+      └ 1  −i  −1   i ┘               └ 1   i  −1  −i ┘</div>
+      <p><b>Why F<sup>†</sup> undoes F.</b> Entry (j′, j) of F<sup>†</sup>F is (1/M) Σ<sub>k</sub> ω<sup>(j−j′)k</sup>. For j = j′ every term is 1, so the sum
+         is 1. For j ≠ j′ the terms are arrows spread evenly around the circle, and they add up to 0 (the
+         <span class="term" data-term="rootsOfUnity">roots of unity</span> cancel). So F<sup>†</sup>F = I: F is unitary, and different waves are orthogonal.</p>
+      <p><b>A note on directions.</b> On states, F maps numbers to waves. On <i>coordinates</i> (a list of amplitudes), going from the number basis to the
+         wave basis is done by F<sup>†</sup>. Both are true: coordinates change the opposite way to basis vectors. For the circuit, keep the first:
+         F<sup>†</sup> turns a wave into a number.</p>
+    </div>
+  </details>
+</div>
+
+<div class="callout"><b>Common trip:</b> F|0⟩ is the flat wave (j = 0: no turning, every arrow points the same way), which is the uniform
+  superposition, the same state the Hadamards make. That is why the Hadamards in 5.2 could be read as "F applied to |0⟩". F<sup>†</sup> here is applied
+  to the comb, not to |0⟩.</div>
+
 
 </section>
 
@@ -2240,6 +2326,54 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   $("s54-meas").addEventListener("click", () => { const M = 2 ** S5.m, k = Math.floor(Math.random() * M); v54 = pw5(S5.a, k, S5.N); s54(); });
   document.addEventListener("s5change", () => { v54 = null; s54(); });
   drawCircuit($("circ-4"), 4);
+
+
+  // ---- 5.5 part A: waves ----
+  // one row of dials: amplitude of k drawn as an arrow (angle 0 to the right, anticlockwise); amps = [{re, im}]
+  function drawDials(svg, amps, opts = {}) {
+    const M = amps.length, n = Math.min(M, 32), W = 660, w = W / n, R = Math.min(n <= 8 ? 30 : 15, w / 2 - 2), cy = R + 6;
+    const mag = amps.map(z => Math.hypot(z.re, z.im)), mx = opts.max || Math.max(...mag, 1e-9);
+    const curve = opts.curve, H = cy + R + 18 + (curve ? 76 : 0);
+    svg.setAttribute("viewBox", `0 0 680 ${H}`);
+    let h = "";
+    for (let k = 0; k < n; k++) {
+      const cx = 10 + w * (k + 0.5), z = amps[k], L = mag[k] / mx * R, ang = Math.atan2(z.im, z.re);
+      h += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)"/>`;
+      if (L > 0.3) { const x2 = cx + L * Math.cos(ang), y2 = cy - L * Math.sin(ang);
+        h += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${opts.color || "var(--accent)"}" stroke-width="2" stroke-linecap="round"/>` +
+             `<circle cx="${x2}" cy="${y2}" r="2.2" fill="${opts.color || "var(--accent)"}"/>`; }
+      if (n <= 16 || k % 4 === 0) h += `<text x="${cx}" y="${cy + R + 13}" text-anchor="middle">${k}</text>`;
+    }
+    if (curve) {
+      const y0 = cy + R + 50, A = 20;
+      h += `<line x1="10" y1="${y0}" x2="${10 + W}" y2="${y0}" stroke="var(--border)"/>`;
+      let d = ""; for (let k = 0; k < n; k++) d += `${k ? "L" : "M"}${10 + w * (k + 0.5)} ${y0 - A * amps[k].re / mx} `;
+      h += `<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`;
+      for (let k = 0; k < n; k++) h += `<circle cx="${10 + w * (k + 0.5)}" cy="${y0 - A * amps[k].re / mx}" r="2.5" fill="var(--muted)"/>`;
+      h += `<text x="${10 + W}" y="${y0 + A + 16}" text-anchor="end">real part (cos of the angle)</text>`;
+    }
+    if (M > n) h += `<text x="${10 + W}" y="${H - 2}" text-anchor="end">showing k = 0 to ${n - 1} of ${M}</text>`;
+    svg.innerHTML = h;
+  }
+  const wave = (j, M) => [...Array(M).keys()].map(k => ({ re: Math.cos(2 * Math.PI * j * k / M) / Math.sqrt(M), im: Math.sin(2 * Math.PI * j * k / M) / Math.sqrt(M) }));
+  function s55a() {
+    const M = 2 ** S5.m, sl = $("s55-j");
+    sl.max = M - 1; if (+sl.value > M - 1) sl.value = 1;
+    const j = +sl.value, wv = wave(j, M), curve = $("s55-re").checked;
+    $("s55-jo").textContent = `${j}`;
+    drawDials($("s55-dials"), wv, { curve });
+    const turn = j / M;
+    $("s55-read").innerHTML = j === 0
+      ? `j = 0: the arrow never turns. Every amplitude is the same, 1/√${M}: this flat wave is the uniform superposition (what the Hadamards made).`
+      : `j = ${j}: the arrow turns ${j}/${M} of a circle (${(360 * turn).toFixed(1)}°) per step of k, and makes ${j} full turn${j === 1 ? "" : "s"} across all ${M} values. ` +
+        `Every arrow has the same length 1/√${M} = ${(1 / Math.sqrt(M)).toFixed(3)}.`;
+    drawAmpBars($("s55-num"), [...Array(M).keys()].map(k => k === j ? 1 : 0), { max: 1 });
+    drawDials($("s55-wave"), wv.slice(0, Math.min(M, 8)));
+  }
+  $("s55-j").addEventListener("input", s55a);
+  $("s55-re").addEventListener("change", s55a);
+  document.addEventListener("s5change", s55a);
+  drawCircuit($("circ-5"), 5);
 
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
   document.addEventListener("s5change", s51);

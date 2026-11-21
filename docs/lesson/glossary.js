@@ -226,6 +226,41 @@ window.GLOSSARY = {
           "starting point k0 is random. A single measurement of it gives one random tooth, which says nothing about the " +
           "spacing; the inverse quantum Fourier transform turns the spacing into something measurable.",
   },
+  tooth: {
+    title: "Tooth (of a comb)",
+    short: "One of the evenly spaced values in a comb: in k0, k0 + r, k0 + 2r, …, each value is a tooth.",
+    long: "Nothing to do with teeth in the usual sense: the word comes from the picture of a hair comb, a row of evenly " +
+          "spaced spikes. Each tooth is one value of k that survived the measurement of the bottom register, and all teeth " +
+          "have the same amplitude. Their spacing is the period r.",
+  },
+  phase: {
+    title: "Phase",
+    short: "The direction of an amplitude when drawn as an arrow. e^(iθ) is the arrow of length 1 at angle θ.",
+    long: "A complex number has a size and a direction. e^(iθ) = cos θ + i sin θ has size 1 and points at angle θ " +
+          "(0 points right, angles turn anticlockwise). Multiplying by e^(iθ) rotates an arrow by θ without changing its " +
+          "length. Measurement only sees the size (probability = size²), but phases decide whether amplitudes add up or cancel.",
+  },
+  qft: {
+    title: "Quantum Fourier transform (QFT)",
+    short: "The unitary F that turns each number state |j⟩ into the wave with frequency j. Its inverse F† turns waves back into numbers.",
+    long: "It is the discrete Fourier transform from signal processing, applied to the 2^m amplitudes of a register. " +
+          "In Shor's algorithm only F† is applied: it turns the repeating pattern left by the earlier steps into peaks that a " +
+          "measurement can read. On a quantum computer it takes only about m²/2 gates.",
+  },
+  fourierBasis: {
+    title: "Wave basis (Fourier basis)",
+    short: "The M waves |φ0⟩, …, |φ(M−1)⟩: a second set of basis vectors, alongside the number states |0⟩, …, |M−1⟩.",
+    long: "Every state can be written either as a mix of numbers or as a mix of waves; both describe the same vector. " +
+          "|φj⟩ = (1/√M) Σ e^(2πi·j·k/M) |k⟩ has every amplitude of the same size, with a phase that turns by j/M of a circle " +
+          "per step of k. Different waves are orthogonal. F turns |j⟩ into |φj⟩.",
+  },
+  rootsOfUnity: {
+    title: "Roots of unity",
+    short: "The M arrows e^(2πi·s/M), s = 0 … M − 1, evenly spaced around the circle. Their sum is 0.",
+    long: "Raising any of them to the power M gives 1, hence the name. Because they are spread evenly, adding them head to tail " +
+          "goes once around and returns to the start, so the total is 0. This cancellation is why different waves are " +
+          "orthogonal, and why F† turns a comb into sharp peaks.",
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
