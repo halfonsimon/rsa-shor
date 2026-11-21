@@ -272,6 +272,12 @@
   #s56-hist, #qft-circ, #qft-qubits { width: 100%; height: auto; display: block; }
   #s56-hist text, #qft-circ text, #qft-qubits text { fill: var(--muted); font: 11px system-ui, sans-serif; }
   #qft-circ text.g { fill: var(--text); font-size: 13px; }
+  #s6-flow { width: 100%; max-width: 680px; height: auto; display: block; margin: 6px auto 0; }
+  #s6-flow text { font: 13px system-ui, sans-serif; fill: var(--text); }
+  #s6-flow text.v { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+  #s6-flow text.v.on { fill: var(--text); }
+  #s6-flow text.lp { font-size: 11.5px; fill: var(--muted); }
+  #s6-flow a:hover rect { stroke-width: 2.5; }
   .rowlab { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
   .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
@@ -1480,10 +1486,26 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
 </section>
 
 <!-- ====================================================================== -->
+<section id="together">
+<h2><span class="num">6</span>Putting it together</h2>
+<p>Here is the whole algorithm in one picture. Only one box needs a quantum computer; everything else is ordinary arithmetic. Each box links back to
+   the part of the lesson that explains it.</p>
+<div class="lab" id="s6-lab">
+  <div class="controls">
+    <div class="mono" id="s6-n" style="font-size:14px"></div>
+    <button type="button" id="s6-go">Factor it</button>
+    <span class="muted" style="font-size:13px">(N is the running example from section 5)</span>
+  </div>
+  <svg id="s6-flow" viewBox="0 0 680 520" role="img" aria-label="Flowchart of Shor's algorithm"></svg>
+  <div class="mono" id="s6-status" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+</div>
+<div class="callout"><b>Common trip:</b> the quantum computer does not try all the factors at once. It never tests a factor. It finds a period,
+  through interference, and ordinary arithmetic does the rest.</div>
+</section>
+
 <section id="coming">
-<h2><span class="num">6–7</span>Coming next</h2>
-<ol class="coming" start="6">
-  <li>Putting it together</li>
+<h2><span class="num">7</span>Coming next</h2>
+<ol class="coming" start="7">
   <li>Reality check, and Eve breaking our own chat</li>
 </ol>
 </section>
@@ -2901,6 +2923,84 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
       (Number.isInteger(f) ? `F<sup>†</sup> reads it exactly: y = ${f}.` : `${f.toFixed(2)} is not a whole number, so F<sup>†</sup> gives a y close to it, with leakage as in 5.5.`);
   }
   document.addEventListener("s5change", s57);
+
+
+  // ---- section 6: the whole algorithm as one flowchart that runs ----
+  const S6B = [ { t: "Pick a random a", href: "#period" }, { t: "gcd(a, N)", href: "#factory" },
+                { t: "Quantum black box (5.1–5.5)", href: "#inside", q: true }, { t: "Measure: y", href: "#s5-6" },
+                { t: "Closest fraction to y/M", href: "#s5-6" }, { t: "Period r", href: "#s5-6" },
+                { t: "Checks: r even, a^(r/2) ≠ −1", href: "#factory" }, { t: "Factors: gcd(a^(r/2) ± 1, N)", href: "#factory" } ];
+  let s6vals = [], s6on = -1, s6loop = null, s6timer = null;
+  const BX = 40, BW = 290, BH = 38, BY = i => 18 + i * 62;
+  function s6draw() {
+    let h = `<defs><marker id="s6ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--muted)"/></marker>` +
+            `<marker id="s6ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--bad)"/></marker></defs>`;
+    for (let i = 0; i < 7; i++) h += `<line x1="${BX + BW / 2 + 70}" y1="${BY(i) + BH}" x2="${BX + BW / 2 + 70}" y2="${BY(i + 1) - 2}" stroke="var(--muted)" marker-end="url(#s6ah)"/>`;
+    // loops on the left: run the circuit again (box 5 → box 2), new a (box 6 → box 0); lucky gcd on the right (box 1 → box 7)
+    const loop = (from, to, x, label, key) => { const on = s6loop === key, c = on ? "var(--bad)" : "var(--border)";
+      return `<path d="M${BX + 70} ${BY(from) + BH / 2} H${x} V${BY(to) + BH / 2} H${BX + 66}" fill="none" stroke="${c}" stroke-width="${on ? 2 : 1.3}" stroke-dasharray="${on ? "" : "4 3"}" marker-end="url(#${on ? "s6ahr" : "s6ah"})"/>` +
+             `<text class="lp" x="${x - 4}" y="${(BY(from) + BY(to)) / 2 + BH / 2}" text-anchor="end" style="${on ? "fill:var(--bad)" : ""}">${label}</text>`; };
+    h += loop(5, 2, 98, "", "circuit") + loop(6, 0, 86, "", "newa");
+    const lab = (y, lines, key) => lines.map((t, j) => `<text class="lp" x="80" y="${y + j * 14}" text-anchor="end" style="${s6loop === key ? "fill:var(--bad)" : ""}">${t}</text>`).join("");
+    h += lab(BY(3) + 30, ["↻ run the", "circuit again"], "circuit") + lab(BY(1) + 10, ["↻ start again", "with a new a"], "newa");
+    const luckOn = s6loop === "lucky", lc = luckOn ? "var(--good)" : "var(--border)", xr = BX + 70 + BW + 8;
+    h += `<path d="M${BX + 70 + BW} ${BY(1) + BH / 2} H${xr + 2} V${BY(7) + BH / 2 - 8} H${BX + 70 + BW + 4}" fill="none" stroke="${lc}" stroke-width="${luckOn ? 2 : 1.3}" stroke-dasharray="${luckOn ? "" : "4 3"}" marker-end="url(#s6ah)"/>`;
+    S6B.forEach((b, i) => { const on = i === s6on, done = s6vals[i] !== undefined;
+      const fill = b.q ? "var(--accent-soft)" : "var(--surface)", stroke = on ? "var(--accent)" : b.q ? "var(--accent)" : "var(--border)";
+      h += `<a href="${b.href}"><rect x="${BX + 70}" y="${BY(i)}" width="${BW}" height="${BH}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${on ? 2.5 : 1.3}"/>` +
+           `<text x="${BX + 70 + 12}" y="${BY(i) + 24}" style="${b.q ? "fill:var(--accent);font-weight:600" : ""}">${b.t}</text></a>`;
+      if (done) h += `<text class="v ${on ? "on" : ""}" x="${xr + 16}" y="${BY(i) + 24}">${s6vals[i]}</text>`; });
+    $("s6-flow").innerHTML = h;
+  }
+  function s6plan() {          // simulate attempts until the factors come out; returns a list of events
+    const N = S5.N, m = S5.m, M = 2 ** m, ev = [];
+    const coprimeOrNot = [...Array(N - 3).keys()].map(i => i + 2);
+    for (let attempt = 1; attempt <= 12; attempt++) {
+      const a = coprimeOrNot[Math.floor(Math.random() * coprimeOrNot.length)], g = gcd5(a, N);
+      ev.push({ reset: true, attempt }, { box: 0, val: `a = ${a}` });
+      if (g > 1) { ev.push({ box: 1, val: `gcd(${a}, ${N}) = ${g}: a factor!` }, { loop: "lucky" },
+                           { box: 7, val: `${N} = ${g} × ${N / g}`, end: `Lucky: a = ${a} already shares the factor ${g} with ${N}, so no quantum step was needed.</b> This is common for tiny N; for a real RSA key it practically never happens.<b>` }); return ev; }
+      ev.push({ box: 1, val: `gcd(${a}, ${N}) = 1: continue` });
+      let r = 1, x = a % N; while (x !== 1) { x = x * a % N; r++; }
+      for (let run = 1; run <= 6; run++) {
+        const v = pw5(a, Math.floor(Math.random() * M), N); let k0 = 0; while (pw5(a, k0, N) !== v) k0++;
+        const teeth = []; for (let k = k0; k < M; k += r) teeth.push(k);
+        const P = probs({ M, teeth, A: teeth.length }); let u = Math.random(), y = 0; while (y < M - 1 && (u -= P[y]) > 0) y++;
+        ev.push({ box: 2, val: `${m} counting qubits, simulated` }, { box: 3, val: `y = ${y}` });
+        if (y === 0) { ev.push({ box: 4, val: `0/${M} = 0: no information` }, { box: 5, val: "no candidate ✗" }, { loop: "circuit", msg: `y = 0 says nothing: run the circuit again (same a = ${a}).` }); continue; }
+        const [pp, d] = bestFraction(y, M, N);
+        ev.push({ box: 4, val: `${y}/${M} ≈ ${pp}/${d}` });
+        if (pw5(a, d, N) !== 1) { ev.push({ box: 5, val: `d = ${d}: ${a}^${d} mod ${N} ≠ 1 ✗` }, { loop: "circuit", msg: `${d} is not the period (the fraction was reduced): run the circuit again (same a = ${a}).` }); continue; }
+        ev.push({ box: 5, val: `${a}^${d} mod ${N} = 1 ✓ so r = ${d}` });
+        if (d % 2) { ev.push({ box: 6, val: `r = ${d} is odd ✗` }, { loop: "newa", msg: `r = ${d} is odd, so a = ${a} cannot be used: start again with a new a.` }); break; }
+        const h2 = pw5(a, d / 2, N);
+        if (h2 === N - 1) { ev.push({ box: 6, val: `${a}^${d / 2} mod ${N} = ${N - 1} = −1 ✗` }, { loop: "newa", msg: `${a}^${d / 2} ≡ −1, so a = ${a} cannot be used: start again with a new a.` }); break; }
+        const g1 = gcd5(h2 - 1, N), g2 = gcd5(h2 + 1, N);
+        ev.push({ box: 6, val: `${a}^${d / 2} mod ${N} = ${h2} ✓` },
+                { box: 7, val: `gcd(${h2} ± 1, ${N}) → ${N} = ${g1} × ${g2}`, end: `Done: ${N} = ${g1} × ${g2}` });
+        return ev;
+      }
+    }
+    return ev;
+  }
+  function s6go() {
+    if (s6timer) clearInterval(s6timer);
+    const ev = s6plan(); let i = 0, attempt = 1, runs = 0;
+    $("s6-go").disabled = true;
+    s6timer = setInterval(() => {
+      const e = ev[i++];
+      if (!e) { clearInterval(s6timer); s6timer = null; $("s6-go").disabled = false; return; }
+      if (e.reset) { attempt = e.attempt; s6vals = []; s6on = -1; s6loop = null; $("s6-status").innerHTML = `Attempt ${attempt}.`; }
+      if (e.box !== undefined) { if (e.box === 2) { runs++; s6loop = null; for (let b = 3; b < 8; b++) delete s6vals[b]; } s6vals[e.box] = e.val; s6on = e.box; }
+      if (e.loop) { s6loop = e.loop; if (e.msg) $("s6-status").innerHTML = `Attempt ${attempt}: ${e.msg}`; }
+      if (e.end) $("s6-status").innerHTML = `<b>${e.end}</b> &nbsp;(${attempt} value${attempt === 1 ? "" : "s"} of a tried, ${runs} run${runs === 1 ? "" : "s"} of the circuit)`;
+      s6draw();
+    }, 650);
+  }
+  function s6reset() { if (s6timer) { clearInterval(s6timer); s6timer = null; } $("s6-go").disabled = false;
+    s6vals = []; s6on = -1; s6loop = null; $("s6-n").textContent = `N = ${S5.N}`; $("s6-status").textContent = "Press \"Factor it\" to run the whole algorithm once."; s6draw(); }
+  $("s6-go").addEventListener("click", s6go);
+  document.addEventListener("s5change", s6reset);
 
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
   document.addEventListener("s5change", s51);
