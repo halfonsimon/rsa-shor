@@ -225,6 +225,18 @@
   .wires .flow { stroke-dasharray: 6 8; animation: flow .9s linear infinite; }
   @keyframes flow { to { stroke-dashoffset: -14; } }
   @media (prefers-reduced-motion: reduce) { .wires .flow { animation: none; } }
+  .btab { border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; margin-top: 8px; }
+  .btab th { font-family: system-ui, sans-serif; font-weight: 500; color: var(--muted); font-size: 11.5px; padding: 3px 7px; text-align: center; border-bottom: 1px solid var(--border); }
+  .btab td { padding: 3px 7px; text-align: center; border-bottom: 1px solid var(--border); }
+  .btab td.fire { background: var(--accent-soft); font-weight: 600; }
+  .btab td.later { color: var(--muted); opacity: .35; }
+  .btab tr.pick td { outline: 1px solid var(--accent); }
+  .btab-wrap { overflow-x: auto; }
+  .ent { margin-top: 8px; font-size: 14.5px; border-radius: 8px; padding: 6px 10px; }
+  .ent.yes { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+  .ent.no { background: var(--soft); }
+  ol.steps { margin: 6px 0 0; padding-left: 22px; }
+  ol.steps li { margin: 4px 0; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
   .tcard h4 { margin: 0 0 6px; font-size: 15px; }
@@ -961,29 +973,45 @@
 </div>
 
 <p>
-  <span class="term" data-term="controlled">Controlled</span>-U<sup>k</sup> lets the top register decide how many times U is applied:
-  |k⟩|b⟩ → |k⟩|a<sup>k</sup>·b mod N⟩. The circuit can't contain a separate gate for each of the 2<sup>m</sup> values of k. Instead it uses the
-  binary digits of k: counting qubit j controls one gate, "multiply by a<sup>2<sup>j</sup></sup> mod N", which acts only when that qubit is 1.
-  The constants a<sup>2<sup>j</sup></sup> mod N are computed beforehand on a normal computer by
-  <span class="term" data-term="repeatedSquaring">repeated squaring</span>.
+  Now the main question: how do you apply U exactly k times, when the top register holds <i>every</i> k at once? A gate can't ask
+  "what is k?". One fixed circuit has to give each branch of the superposition its own number of multiplications.
+  <span class="term" data-term="controlled">Controlled</span> gates and the binary digits of k solve this:
 </p>
+<ol class="steps">
+  <li><b>Exponents add.</b> a<sup>x</sup> × a<sup>y</sup> = a<sup>x+y</sup>.</li>
+  <li><b>Every k is a sum of 1, 2, 4, 8, …</b> Its binary digits say which: 6 = 0110<sub>2</sub> = 4 + 2, so a<sup>6</sup> = a<sup>4</sup> × a<sup>2</sup>.
+      Only m numbers are ever needed: a<sup>1</sup>, a<sup>2</sup>, a<sup>4</sup>, …, a<sup>2<sup>m−1</sup></sup> (mod N).</li>
+  <li><b>One controlled gate per counting qubit.</b> Qubit j holds the digit worth 2<sup>j</sup>. Its gate: "if this qubit is 1, multiply the bottom
+      register by a<sup>2<sup>j</sup></sup> mod N". The constants come from <span class="term" data-term="repeatedSquaring">repeated squaring</span>
+      on a normal computer, for example 7 → 7² ≡ 4 → 4² ≡ 1 → 1 (mod 15).</li>
+  <li><b>All branches at once.</b> In each term |k⟩|b⟩ the counting qubits hold the digits of that k, and each gate acts on every term separately
+      (linearity). So in each branch, the gates that fire are exactly the digits of k: their exponents add up to k, and the branch ends with
+      a<sup>k</sup> mod N. m gates handle all 2<sup>m</sup> values of k.</li>
+</ol>
 
 <div class="lab" id="s53b-lab">
-  <h3>Build it one controlled gate at a time</h3>
+  <h3>Watch the controlled gates act on every branch</h3>
+  <p class="lab-hint">Each counting qubit (already in superposition from 5.2) gets a control line down to its own gate on the bottom register.
+     Step through the gates or press Play. The table follows a few branches k, and the grid shows the whole state.</p>
   <div class="controls">
     <label style="flex:1;min-width:240px">Controlled gates applied: <span class="mono" id="s53-jo"></span>
-      <input type="range" id="s53-j" min="0" max="4" step="1" value="4" style="width:100%"></label>
-    <label>Check one k <select id="s53-k"></select></label>
+      <input type="range" id="s53-j" min="0" max="4" step="1" value="0" style="width:100%"></label>
+    <button type="button" id="s53-play">Play</button>
+    <button type="button" id="s53-reset">Reset</button>
+    <label>Highlight branch k <select id="s53-k"></select></label>
   </div>
+  <svg class="wires" id="s53-wires" role="img" aria-label="Each counting qubit controls one multiplication on the bottom register"></svg>
   <div class="twocol">
     <div>
-      <table class="ctab" id="s53-tab"></table>
-      <div class="mono" id="s53-check" style="font-size:13px;margin-top:10px;line-height:1.7"></div>
+      <div class="panel-title">The bottom register in each branch, gate by gate</div>
+      <div class="btab-wrap"><table class="btab" id="s53-btab"></table></div>
+      <div class="note" id="s53-bnote" style="margin-top:6px"></div>
     </div>
     <div class="joint">
       <div class="panel-title" id="s53-gt"></div>
       <svg id="s53-grid" role="img" aria-label="Amplitude of every combination of the two registers"></svg>
       <div class="hoverline" id="s53-info"></div>
+      <div class="ent" id="s53-ent"></div>
     </div>
   </div>
   <div class="mono" id="s53-count" style="font-size:13.5px;margin-top:8px"></div>
@@ -1022,6 +1050,30 @@ for _ in range(m):                        # one round per counting qubit j
     </div>
   </details>
 </div>
+
+<p>
+  <b>The registers are now entangled.</b> Before the controlled gates, the state was (top register) ⊗ |1⟩: one bottom value shared by every k.
+  Now each k has its <i>own</i> bottom value, a<sup>k</sup> mod N, and the joint state can no longer be written as (a state of the top register)
+  ⊗ (a state of the bottom register). That is what <span class="term" data-term="entanglement">entanglement</span> means.
+  The grid gives a quick test: a product state always lights up a full rectangle (every lit row has the same lit columns). One column, as after 5.2,
+  is a rectangle; rows lit in different columns are not.
+</p>
+<p>
+  What it means in practice: measuring one register now changes what the other can be. If the bottom register reads 7, the top register can only
+  be one of the k with 7<sup>k</sup> ≡ 7 (mod 15): 1, 5, 9 or 13. The next stage uses exactly this.
+</p>
+<details>
+  <summary>More: why this state can't be split into two parts</summary>
+  <div class="body">
+    <p>The smallest example has two qubits. Start with |0⟩|0⟩, apply H to the first qubit, then a controlled-NOT (flip the second qubit if the first is 1):</p>
+    <div class="formula">(|0⟩ + |1⟩)/√2 ⊗ |0⟩ &nbsp;→&nbsp; (|0⟩|0⟩ + |1⟩|1⟩)/√2</div>
+    <p>Suppose it were a product (α|0⟩ + β|1⟩) ⊗ (γ|0⟩ + δ|1⟩) = αγ|00⟩ + αδ|01⟩ + βγ|10⟩ + βδ|11⟩. There are no |01⟩ or |10⟩ terms, so αδ = 0 and βγ = 0.
+       But αγ and βδ must both be 1/√2, so none of α, β, γ, δ can be 0. That is a contradiction: the state is not a product.</p>
+    <p>The state after 5.3 fails the same way: if it were (Σ c<sub>k</sub>|k⟩) ⊗ |ψ⟩, the bottom register would be the same |ψ⟩ for every k,
+       but it is |1⟩ for k = 0 and |a⟩ for k = 1. Gates that act on one qubit at a time (like the Hadamards) can never create this;
+       it takes a gate where one qubit controls what happens to another.</p>
+  </div>
+</details>
 
 <div class="callout"><b>Common trip:</b> U<sup>2</sup> is not "U done twice" in the circuit. It is a different constant, "multiply by a² mod N",
   and costs about the same as U. That is why m gates are enough for all 2<sup>m</sup> values of k.</div>
@@ -1962,37 +2014,91 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   }
   $("s53-bad").addEventListener("change", s53a);
 
-  function s53b() {
+  // wires for 5.3: counting qubits (in superposition) with control lines down to one multiplication gate each on the bottom register
+  const consts53 = () => [...Array(S5.m).keys()].map(q => pw5(S5.a, 2 ** q, S5.N));
+  function drawWires53(j, pulse = null) {          // pulse = { q, t } with t in [0, 1] along the control line
+    const m = S5.m, svg = $("s53-wires"), c = consts53();
+    const rows = m <= 6 ? [...Array(m).keys()].map(q => ({ qs: [q] }))
+      : [{ qs: [0] }, { qs: [1] }, { qs: [2] }, { qs: [...Array(m - 4).keys()].map(i => i + 3), dots: true }, { qs: [m - 1] }];
+    const R = 30, yb = 20 + rows.length * R + 26, H = yb + 56, X0 = 96, X1 = 530, gx0 = 150, gstep = Math.min(78, (X1 - 30 - gx0) / Math.max(rows.length - 1, 1));
+    svg.setAttribute("viewBox", `0 0 680 ${H}`);
+    let h = "";
+    rows.forEach((row, i) => {
+      const y = 20 + i * R, qs = row.qs;
+      const lbl = row.dots ? `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan><tspan dy="-4"> … q</tspan><tspan dy="4" style="font-size:10px">${qs[qs.length - 1]}</tspan>`
+                           : `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan>`;
+      h += `<text x="8" y="${y + 5}">${lbl}</text>`;
+      h += `<line class="flow" x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" stroke="var(--accent)" stroke-width="2" opacity=".55" ${row.dots ? 'stroke-dasharray="2 5"' : ""}/>`;
+      const gx = gx0 + i * gstep, done = qs.every(q => q < j), act = pulse && qs.includes(pulse.q);
+      const col = done || act ? "var(--accent)" : "var(--muted)";
+      h += `<circle cx="${gx}" cy="${y}" r="5" fill="${col}"/><line x1="${gx}" y1="${y}" x2="${gx}" y2="${yb - 14}" stroke="${col}" stroke-width="1.5"/>`;
+      const label = row.dots ? `× …` : `× ${c[qs[0]]}`;
+      h += `<rect x="${gx - 26}" y="${yb - 14}" width="52" height="28" rx="5" fill="var(--surface)" stroke="${col}" stroke-width="1.5"/>` +
+           `<text x="${gx}" y="${yb + 5}" text-anchor="middle" style="font-size:12.5px">${label}</text>`;
+      if (act) { const py = y + (yb - 14 - y) * pulse.t;
+        h += `<circle cx="${gx}" cy="${py}" r="6" fill="var(--accent)"/><circle cx="${gx}" cy="${py}" r="12" fill="var(--accent)" opacity=".18"/>`; }
+    });
+    h += `<text x="8" y="${yb + 5}">bottom</text><line x1="${X0}" y1="${yb}" x2="${gx0 - 26}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>`;
+    for (let i = 0; i < rows.length; i++) { const a0 = gx0 + i * gstep + 26, a1 = i + 1 < rows.length ? gx0 + (i + 1) * gstep - 26 : X1;
+      h += `<line x1="${a0}" y1="${yb}" x2="${a1}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>`; }
+    const out = j === 0 ? "|1⟩ (every k)" : j < m ? `${j} of ${m} gates` : `|a<tspan dy="-5" style="font-size:9px">k</tspan><tspan dy="5"> mod N⟩ (own k)</tspan>`;
+    h += `<text x="${X1 + 8}" y="${yb + 5}" style="font-size:12.5px">${out}</text>`;
+    h += `<text x="8" y="${H - 8}" class="muted-t">Gate j multiplies by a^(2^j) mod N = ${c.slice(0, Math.min(m, 6)).join(", ")}${m > 6 ? ", …" : ""} (for a = ${S5.a}, N = ${S5.N}), and acts only in branches where qubit j is 1.</text>`;
+    svg.innerHTML = h;
+  }
+
+  function s53b(pulse = null) {
     const N = S5.N, a = S5.a, m = S5.m, M = 2 ** m, sl = $("s53-j");
     sl.max = m; if (+sl.value > m) sl.value = m;
-    const j = +sl.value;
-    // after the gates of qubits 0..j-1, the bottom register of row k holds a^(k mod 2^j) mod N
-    const kSel = $("s53-k"), keepK = kSel.value;
-    kSel.innerHTML = [...Array(Math.min(M, 64)).keys()].map(k => `<option>${k}</option>`).join("");
-    kSel.value = keepK !== "" && +keepK < Math.min(M, 64) ? keepK : (M > 6 ? 6 : 1);
-    const k = +kSel.value;
+    const j = +sl.value, c = consts53();
     $("s53-jo").textContent = `${j} of ${m}`;
-    let tab = `<tr><th>qubit j</th><th>gate: multiply by a<sup>2<sup>j</sup></sup> mod ${N}</th><th>bit j of k = ${k}</th></tr>`;
-    for (let q = 0; q < m; q++) {
-      const cst = pw5(a, 2 ** q, N), bit = (k >> q) & 1;
-      tab += `<tr class="${q < j ? "done" : "todo"} ${q < j && bit ? "fire" : ""}"><td>${q}</td><td>× ${cst}${q < j ? "" : " (not yet)"}</td><td>${bit}${q < j && bit ? " → fires" : ""}</td></tr>`;
+    const shown = Math.min(M, 16), kSel = $("s53-k"), keepK = kSel.value;
+    kSel.innerHTML = [...Array(shown).keys()].map(k => `<option>${k}</option>`).join("");
+    kSel.value = keepK !== "" && +keepK < shown ? keepK : Math.min(6, shown - 1);
+    const pick = +kSel.value;
+    drawWires53(j, pulse);
+
+    // branch table: rows = branches k, columns = bottom register after each gate
+    const cols = Math.min(m, 6);
+    let t = `<tr><th>branch k</th><th>start</th>${[...Array(cols).keys()].map(q => `<th>gate ${q}<br>× ${c[q]}</th>`).join("")}${m > cols ? "<th>…</th>" : ""}<th>a<sup>k</sup> mod ${N}</th></tr>`;
+    for (let k = 0; k < shown; k++) {
+      let v = 1, cells = "";
+      for (let q = 0; q < m; q++) {
+        const bit = (k >> q) & 1, applied = q < j;
+        if (applied && bit) v = v * c[q] % N;
+        if (q < cols) cells += `<td class="${!applied ? "later" : bit ? "fire" : ""}">${applied ? v : "·"}</td>`;
+      }
+      t += `<tr class="${k === pick ? "pick" : ""}"><td>${k} = ${k.toString(2).padStart(m, "0")}</td><td>1</td>${cells}${m > cols ? `<td>${j >= m ? v : "·"}</td>` : ""}<td>${j >= m ? `${pw5(a, k, N)} ✓` : ""}</td></tr>`;
     }
-    $("s53-tab").innerHTML = tab;
-    let val = 1, used = [];
-    for (let q = 0; q < j; q++) if ((k >> q) & 1) { const cst = pw5(a, 2 ** q, N); val = val * cst % N; used.push(cst); }
-    const full = pw5(a, k, N);
-    $("s53-check").innerHTML = `k = ${k} = ${k.toString(2).padStart(m, "0")}<sub>2</sub>: bottom register = 1${used.map(u => ` × ${u}`).join("")} ≡ <b>${val}</b> (mod ${N})` +
-      (j === m ? `<br>check: ${a}<sup>${k}</sup> mod ${N} = ${full} ${full === val ? "✓" : ""}` : `<br>(${m - j} gate${m - j === 1 ? "" : "s"} still to apply)`);
+    $("s53-btab").innerHTML = t;
+    $("s53-bnote").innerHTML = `Shaded cells: the gate fired in that branch (its qubit is 1). ${M > shown ? `Showing the first ${shown} of ${M} branches.` : ""}`;
+
     const amp = 1 / Math.sqrt(M);
-    const cells = [...Array(M).keys()].map(kk => ({ k: kk, b: pw5(a, kk % 2 ** j, N), amp }));
+    const cells = [...Array(M).keys()].map(k => ({ k, b: pw5(a, k % 2 ** j, N), amp }));
     drawJoint($("s53-grid"), cells, $("s53-info"));
     let r = 1, x = a % N; while (x !== 1) { x = x * a % N; r++; }
     $("s53-gt").innerHTML = j === m ? `Each row k is lit at column a<sup>k</sup> mod ${N}: the pattern repeats every r = ${r} rows` : `After ${j} of ${m} gates`;
+    const product = new Set(cells.map(e => e.b)).size === 1;
+    const ent = $("s53-ent");
+    ent.className = "ent " + (product ? "no" : "yes");
+    ent.innerHTML = product ? "Every lit row has the same column: a full rectangle, so this is a product state, <b>not entangled</b>."
+                            : "Different rows are lit in different columns: not a rectangle, so the registers are <b>entangled</b>.";
     $("s53-count").innerHTML = `Still ${M} terms, each with amplitude 2<sup>−${m}/2</sup> = ${amp.toFixed(3)}: the gates only changed which b sits next to each k.`;
   }
-  $("s53-j").addEventListener("input", s53b);
-  $("s53-k").addEventListener("change", s53b);
-  document.addEventListener("s5change", () => { $("s53-j").max = S5.m; $("s53-j").value = S5.m; s53a(); s53b(); });
+  let playing53 = false;
+  function pulse53(q) { return new Promise(res => { const dur = 900, t0 = performance.now();
+    const step = now => { const t = Math.min((now - t0) / dur, 1); s53b({ q, t }); if (t < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step); }); }
+  $("s53-play").addEventListener("click", async () => {
+    if (playing53) return; playing53 = true;
+    const sl = $("s53-j"); if (+sl.value >= S5.m) { sl.value = 0; s53b(); }
+    while (+sl.value < S5.m) { const q = +sl.value; await pulse53(q); sl.value = q + 1; s53b(); await new Promise(r => setTimeout(r, 450)); }
+    playing53 = false;
+  });
+  $("s53-reset").addEventListener("click", () => { if (playing53) return; $("s53-j").value = 0; s53b(); });
+  $("s53-j").addEventListener("input", () => s53b());
+  $("s53-k").addEventListener("change", () => s53b());
+  document.addEventListener("s5change", () => { $("s53-j").max = S5.m; $("s53-j").value = 0; s53a(); s53b(); });
   drawCircuit($("circ-3"), 3);
 
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;
