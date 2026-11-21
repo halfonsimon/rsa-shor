@@ -219,6 +219,12 @@
   .cycles { font-family: var(--mono); font-size: 13px; line-height: 1.8; margin-top: 8px; }
   .cycles .hl { background: var(--accent-soft); border-radius: 6px; padding: 1px 6px; }
   .bad-note { color: var(--bad); font-size: 14px; margin-top: 6px; }
+  .wires { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+  .wires text { fill: var(--text); font: 13px system-ui, sans-serif; }
+  .wires .muted-t { fill: var(--muted); font-size: 12px; }
+  .wires .flow { stroke-dasharray: 6 8; animation: flow .9s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -14; } }
+  @media (prefers-reduced-motion: reduce) { .wires .flow { animation: none; } }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
   .tcard h4 { margin: 0 0 6px; font-size: 15px; }
@@ -865,7 +871,11 @@
     <label style="flex:1;min-width:240px">Hadamards applied: <span class="mono" id="s52-jo"></span>
       <input type="range" id="s52-j" min="0" max="4" step="1" value="0" style="width:100%"></label>
   </div>
-  <div class="qstate" id="s52-q"></div>
+  <div class="controls" style="margin:-6px 0 0">
+    <button type="button" id="s52-play">Play</button>
+    <button type="button" id="s52-reset">Reset</button>
+  </div>
+  <svg class="wires" id="s52-wires" role="img" aria-label="Each counting qubit passes through its own Hadamard gate"></svg>
   <div class="mono" id="s52-count" style="font-size:13.5px;margin:6px 0 2px"></div>
   <div class="twocol">
     <div>
@@ -1823,13 +1833,60 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     if (opts.label) h += `<text x="${x0}" y="12">${opts.label}</text>`;
     svg.innerHTML = h;
   }
+
+  // wire diagram for 5.2: one wire per counting qubit, each through its own H; a pulse runs along a wire when its H is applied
+  let pulse = null;                                              // { q, t0 } while a pulse is travelling
+  const WX0 = 96, WH = 270, WX1 = 520, ROW = 34;
+  function drawWires(j, pulseX = null, pulseQ = null) {
+    const m = S5.m, svg = $("s52-wires"), H = (m + 1) * ROW + 30;
+    svg.setAttribute("viewBox", `0 0 680 ${H}`);
+    let h = "";
+    for (let q = 0; q < m; q++) {
+      const y = 20 + q * ROW, done = q < j && pulseQ !== q;
+      h += `<text x="8" y="${y + 5}">q<tspan dy="4" style="font-size:10px">${q}</tspan><tspan dy="-4">: |0⟩</tspan></text>`;
+      h += `<line x1="${WX0}" y1="${y}" x2="${WH - 20}" y2="${y}" stroke="var(--muted)" stroke-width="2"/>`;
+      h += done ? `<line class="flow" x1="${WH + 20}" y1="${y}" x2="${WX1}" y2="${y}" stroke="var(--accent)" stroke-width="2.5"/>`
+                : `<line x1="${WH + 20}" y1="${y}" x2="${WX1}" y2="${y}" stroke="var(--muted)" stroke-width="2"/>`;
+      h += `<rect x="${WH - 20}" y="${y - 13}" width="40" height="26" rx="5" fill="var(--surface)" stroke="${q < j || pulseQ === q ? "var(--accent)" : "var(--muted)"}" stroke-width="1.5"/>` +
+           `<text x="${WH}" y="${y + 5}" text-anchor="middle">H</text>`;
+      h += `<text x="${WX1 + 10}" y="${y + 5}" style="${done ? "fill:var(--accent)" : ""}">${done ? "1/√2 (|0⟩ + |1⟩)" : "|0⟩"}</text>`;
+      if (pulseQ === q && pulseX !== null) h += `<circle cx="${pulseX}" cy="${y}" r="7" fill="var(--accent)" opacity=".9"/><circle cx="${pulseX}" cy="${y}" r="13" fill="var(--accent)" opacity=".18"/>`;
+    }
+    const yb = 20 + m * ROW + 6;
+    h += `<text x="8" y="${yb + 5}">|1⟩</text><line x1="${WX0}" y1="${yb}" x2="${WX1}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>` +
+         `<line x1="${WX0 + 14}" y1="${yb + 8}" x2="${WX0 + 24}" y2="${yb - 8}" stroke="var(--muted)"/><text x="${WX0 + 28}" y="${yb - 9}" class="muted-t">L</text>` +
+         `<text x="${WX1 + 10}" y="${yb + 5}">|1⟩ <tspan class="muted-t">(untouched)</tspan></text>`;
+    svg.innerHTML = h;
+  }
+  function runPulse(q) {                                          // animate one pulse along wire q, then mark it applied
+    return new Promise(res => {
+      const dur = 1100, t0 = performance.now();
+      const step = now => {
+        const t = Math.min((now - t0) / dur, 1), x = WX0 + (WX1 - WX0) * t;
+        drawWires(+$("s52-j").value, x, q);
+        if (t < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  let playing = false;
+  $("s52-play").addEventListener("click", async () => {
+    if (playing) return; playing = true;
+    const sl = $("s52-j"); if (+sl.value >= S5.m) { sl.value = 0; s52(); }
+    while (+sl.value < S5.m) {
+      const q = +sl.value; await runPulse(q);
+      sl.value = q + 1; s52(); await new Promise(r => setTimeout(r, 250));
+    }
+    playing = false;
+  });
+  $("s52-reset").addEventListener("click", () => { if (playing) return; $("s52-j").value = 0; s52(); });
+
   function s52() {
     const m = S5.m, M = 2 ** m, sl = $("s52-j");
     sl.max = m; if (+sl.value > m) sl.value = m;
     const j = +sl.value, live = 2 ** j;                      // H on the lowest j qubits: k = 0 .. 2^j - 1 are live
     $("s52-jo").textContent = `${j} of ${m}`;
-    $("s52-q").innerHTML = [...Array(m).keys()].reverse().map(q => q < j
-      ? `<span class="h" title="qubit ${q}">q${q}: (|0⟩+|1⟩)/√2</span>` : `<span title="qubit ${q}">q${q}: |0⟩</span>`).join("");
+    drawWires(j);
     const amp = 1 / Math.sqrt(live);
     $("s52-count").innerHTML = `${j} gate${j === 1 ? "" : "s"} → ${live} value${live === 1 ? "" : "s"} of k, each with amplitude 1/√${live} = ${amp.toFixed(3)} ` +
                                `(probability ${(1 / live).toFixed(live > 64 ? 5 : 3)})`;
