@@ -97,6 +97,14 @@
   summary { cursor: pointer; color: var(--accent); font-size: 15px; }
   details .body { padding: 6px 0 0; font-size: 15px; }
   .formula { font-family: var(--mono); background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+  .mxrow { display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: center; }
+  .mxeq { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .mx { display: inline-block; position: relative; padding: 2px 7px; }
+  .mx::before, .mx::after { content: ""; position: absolute; top: 0; bottom: 0; width: 6px; border: 1.5px solid currentColor; }
+  .mx::before { left: 0; border-right: none; }
+  .mx::after { right: 0; border-left: none; }
+  .mx table { border-collapse: collapse; }
+  .mx td { padding: 1px 7px; text-align: right; font-family: var(--mono); min-width: 1.6em; }
 
   /* section 2 */
   .viz2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; margin: 8px 0 4px; }
@@ -244,6 +252,12 @@
   .fpair { display: grid; grid-template-columns: minmax(0, 260px) 70px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 14px; }
   @media (max-width: 760px) { .fpair { grid-template-columns: 1fr; } }
   .fpair .mid { text-align: center; font-family: var(--mono); font-size: 14px; color: var(--accent); line-height: 2; }
+  h4.part { font-size: 17px; margin: 28px 0 6px; }
+  .chainpair { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 8px; }
+  @media (max-width: 760px) { .chainpair { grid-template-columns: 1fr; } }
+  .chainpair svg, #s55b-prob { width: 100%; height: auto; display: block; }
+  #s55c-chain text, #s55c-prob text, #s55b-prob text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+  .rowlab { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
   .def { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
   .tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; }
@@ -917,10 +931,7 @@
       <p>It is unitary: H is real and symmetric, so H<sup>†</sup> = H, and H·H = I. Applying it twice undoes it.</p>
       <p><b>Several qubits: the tensor product.</b> Applying H to each of m qubits is the matrix H<sup>⊗m</sup> = H ⊗ H ⊗ … ⊗ H
          (the Kronecker product): every entry of one copy is multiplied by a whole copy of the next. For two qubits:</p>
-      <div class="formula" style="white-space:pre;line-height:1.5">H = (1/√2) ┌ 1   1 ┐        H ⊗ H = ½ ┌ 1   1   1   1 ┐
-           └ 1  −1 ┘                  │ 1  −1   1  −1 │
-                                      │ 1   1  −1  −1 │
-                                      └ 1  −1  −1   1 ┘</div>
+      <div class="formula mxrow"><span class="mxeq"><span>H = (1/√2)</span><span class="mx"><table><tr><td>1</td><td>1</td></tr><tr><td>1</td><td>−1</td></tr></table></span></span><span class="mxeq"><span>H ⊗ H = ½</span><span class="mx"><table><tr><td>1</td><td>1</td><td>1</td><td>1</td></tr><tr><td>1</td><td>−1</td><td>1</td><td>−1</td></tr><tr><td>1</td><td>1</td><td>−1</td><td>−1</td></tr><tr><td>1</td><td>−1</td><td>−1</td><td>1</td></tr></table></span></span></div>
       <p>In general H<sup>⊗m</sup> is a 2<sup>m</sup> × 2<sup>m</sup> matrix whose entries are all ±1/√2<sup>m</sup>: the entry in row k,
          column j is (−1)<sup>j·k</sup>/√2<sup>m</sup>, where j·k counts the bit positions where both j and k have a 1.
          The starting state |0…0⟩ picks out column 0, where every sign is +, which is why the result is an <i>equal</i> superposition.</p>
@@ -1203,9 +1214,12 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
   <div class="controls">
     <label style="flex:1;min-width:240px">Frequency j: <span class="mono" id="s55-jo"></span>
       <input type="range" id="s55-j" min="0" max="15" step="1" value="1" style="width:100%"></label>
-    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="s55-re"> also draw the real part as a curve</label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="s55-re"> also draw the real and imaginary parts as curves</label>
   </div>
   <svg class="dials" id="s55-dials" role="img" aria-label="The amplitude of each k drawn as an arrow"></svg>
+  <p class="note" id="s55-curvenote" style="display:none;margin:4px 0 0">Each arrow casts two shadows: one on the horizontal axis (the real part, cos of its angle)
+     and one on the vertical axis (the imaginary part, sin of its angle). As the arrow turns, the two shadows trace a cosine and a sine: the same wave,
+     a quarter of a turn apart. Together they hold everything the arrow holds.</p>
   <div class="mono" id="s55-read" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
 
   <div class="fpair">
@@ -1231,10 +1245,7 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
       <div class="formula">F|j⟩ = (1/√M) Σ<sub>k</sub> ω<sup>j·k</sup> |k⟩ = |φ<sub>j</sub>⟩ &nbsp;&nbsp;&nbsp; F<sup>†</sup>|k⟩ = (1/√M) Σ<sub>y</sub> ω<sup>−k·y</sup> |y⟩</div>
       <p>For M = 4, ω = i, so the arrows can only point at 1, i, −1, −i. Column j of F is the wave |φ<sub>j</sub>⟩; F<sup>†</sup> is the conjugate
          transpose (F is symmetric, so this just turns i into −i):</p>
-      <div class="formula" style="white-space:pre;line-height:1.5">F = ½ ┌ 1   1   1   1 ┐          F† = ½ ┌ 1   1   1   1 ┐
-      │ 1   i  −1  −i │               │ 1  −i  −1   i │
-      │ 1  −1   1  −1 │               │ 1  −1   1  −1 │
-      └ 1  −i  −1   i ┘               └ 1   i  −1  −i ┘</div>
+      <div class="formula mxrow"><span class="mxeq"><span>F = ½</span><span class="mx"><table><tr><td>1</td><td>1</td><td>1</td><td>1</td></tr><tr><td>1</td><td>i</td><td>−1</td><td>−i</td></tr><tr><td>1</td><td>−1</td><td>1</td><td>−1</td></tr><tr><td>1</td><td>−i</td><td>−1</td><td>i</td></tr></table></span></span><span class="mxeq"><span>F<sup>†</sup> = ½</span><span class="mx"><table><tr><td>1</td><td>1</td><td>1</td><td>1</td></tr><tr><td>1</td><td>−i</td><td>−1</td><td>i</td></tr><tr><td>1</td><td>−1</td><td>1</td><td>−1</td></tr><tr><td>1</td><td>i</td><td>−1</td><td>−i</td></tr></table></span></span></div>
       <p><b>Why F<sup>†</sup> undoes F.</b> Entry (j′, j) of F<sup>†</sup>F is (1/M) Σ<sub>k</sub> ω<sup>(j−j′)k</sup>. For j = j′ every term is 1, so the sum
          is 1. For j ≠ j′ the terms are arrows spread evenly around the circle, and they add up to 0 (the
          <span class="term" data-term="rootsOfUnity">roots of unity</span> cancel). So F<sup>†</sup>F = I: F is unitary, and different waves are orthogonal.</p>
@@ -1248,6 +1259,71 @@ amps = (f == v) / np.sqrt(np.count_nonzero(f == v))   # keep the matching k, res
 <div class="callout"><b>Common trip:</b> F|0⟩ is the flat wave (j = 0: no turning, every arrow points the same way), which is the uniform
   superposition, the same state the Hadamards make. That is why the Hadamards in 5.2 could be read as "F applied to |0⟩". F<sup>†</sup> here is applied
   to the comb, not to |0⟩.</div>
+
+
+<h4 class="part" id="s5-5b">Part B. The comb is a sum of waves</h4>
+<p>After 5.4 the top register holds a <span class="term" data-term="comb">comb</span>: <span class="term" data-term="tooth">teeth</span> at
+   k<sub>0</sub>, k<sub>0</sub> + r, k<sub>0</sub> + 2r, …, all with the same amplitude. F<sup>†</sup> recognises waves, so the question is:
+   which waves is the comb made of?</p>
+<p>Exactly r of them. Wave number s (for s = 0, 1, …, r − 1) turns s/r of a circle per step of k, so over the M values of k it makes
+   s·M/r turns: its frequency is <b>s·M/r</b>. Start all r waves pointing the same way at the first tooth k<sub>0</sub>.
+   One period later, at k<sub>0</sub> + r, wave s has turned s full circles, so it points the same way again: at every tooth, all r waves agree and add up.
+   At any other k they point in r evenly spread directions and cancel to zero. Their sum is the comb.</p>
+
+<div class="lab" id="s55b-lab">
+  <h3>Building the comb from waves</h3>
+  <p class="lab-hint">The comb comes from 5.4 (pick the measured value v here or there). Add the waves one at a time and watch the sum turn into the comb. Each wave is drawn r times larger than its true size, so it can be seen; the target and the sum are at true scale.</p>
+  <div class="controls">
+    <div>Comb for v = <span id="s55b-vals"></span></div>
+    <label style="flex:1;min-width:220px">Waves added: <span class="mono" id="s55b-no"></span>
+      <input type="range" id="s55b-n" min="1" max="4" step="1" value="1" style="width:100%"></label>
+  </div>
+  <div class="panel-title">Target: the comb from 5.4</div>
+  <svg class="dials" id="s55b-comb" role="img" aria-label="The comb"></svg>
+  <div id="s55b-rows"></div>
+  <div class="panel-title" id="s55b-sumt">Sum of the waves added so far</div>
+  <svg class="dials" id="s55b-sum" role="img" aria-label="The sum of the waves added so far"></svg>
+  <div class="mono" id="s55b-read" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+  <div class="panel-title" style="margin-top:14px">After F<sup>†</sup>: probability of each y (dashed lines at y = s·M/r)</div>
+  <svg class="ampbars" id="s55b-prob" viewBox="0 0 680 160" role="img" aria-label="Probability of each outcome y after the inverse Fourier transform"></svg>
+  <div class="mono" id="s55b-out" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+</div>
+<p>F<sup>†</sup> turns each wave into its number, so the comb, a sum of r waves, becomes a sum of r numbers: <b>y = 0, M/r, 2M/r, …, (r − 1)M/r</b>,
+   each with probability 1/r. Measuring then gives one of them, and y/M ≈ s/r is exactly what Classic part 2 needs.</p>
+<p>This is only exact when r divides M (N = 15, a = 7: r = 4 and M is a power of 2). For N = 21, a = 2, r = 6 does not divide any power of 2, so
+   s·M/r is not a whole number and those waves are not among the M waves of F. F<sup>†</sup> then sends each of them to a spread of numbers
+   concentrated on the nearest whole ones. This spread is called leakage; part C shows where it comes from.</p>
+
+<h4 class="part" id="s5-5c">Part C. Arrows on a circle</h4>
+<p>Here is the same result seen from the output side. F<sup>†</sup> sends each tooth k to (1/√M) Σ<sub>y</sub> e<sup>−2πi·k·y/M</sup> |y⟩, so the amplitude
+   of one outcome y is a sum with one term per tooth:</p>
+<div class="formula">amplitude(y) = (1/√(A·M)) · Σ<sub>teeth k</sub> e<sup>−2πi·k·y/M</sup> &nbsp;&nbsp;&nbsp; P(y) = |amplitude(y)|²</div>
+<p>Each term is an arrow of the same length, pointing at an angle of −k·y/M of a circle. Lay the arrows head to tail: the distance from the start
+   to the end is the amplitude. From one tooth to the next, k grows by r, so the angle changes by r·y/M of a circle. If that is a whole number of turns,
+   every arrow points the same way and the chain is a straight line: a peak. Otherwise the chain curls up and the arrows
+   <span class="term" data-term="interference">interfere</span>: they largely cancel.</p>
+
+<div class="lab" id="s55c-lab">
+  <h3>The chain of arrows for one outcome y</h3>
+  <p class="lab-hint">Move y, or click a bar in the chart. A straight chain fills the picture; small, curled-up chains are shown enlarged, with the factor written underneath.</p>
+  <div class="controls">
+    <label style="flex:1;min-width:240px">Outcome y: <span class="mono" id="s55c-yo"></span>
+      <input type="range" id="s55c-y" min="0" max="15" step="1" value="1" style="width:100%"></label>
+    <button type="button" id="s55c-prev">← previous peak</button>
+    <button type="button" id="s55c-next">next peak →</button>
+  </div>
+  <div class="controls" style="margin-top:4px"><div>Comb for v = <span id="s55c-vals"></span></div></div>
+  <div class="chainpair">
+    <svg id="s55c-chain" viewBox="0 0 340 340" role="img" aria-label="The arrows of one outcome laid head to tail"></svg>
+    <svg id="s55c-prob" viewBox="0 0 680 160" role="img" aria-label="Probability of each outcome y, with the chosen y marked"></svg>
+  </div>
+  <div class="mono" id="s55c-read" style="font-size:13.5px;margin-top:6px;line-height:1.7"></div>
+</div>
+<p>Changing v shifts the comb. That rotates every arrow by the same angle, so the whole chain turns but keeps its length: the probabilities do not depend on
+   which v was measured. (For N = 21 the number of teeth can differ by one between values of v, so the lengths change very slightly.)</p>
+<div class="callout"><b>Common trip:</b> the peaks are sharp only when r divides M. Otherwise the probability is spread over a few values of y next to
+  s·M/r. That is enough: Classic part 2 only needs y/M close to s/r, and continued fractions recover r from a nearby y. This is also why m = 2L
+  counting qubits are used: a larger M makes y/M closer to s/r.</div>
 
 
 </section>
@@ -2345,12 +2421,16 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
       if (n <= 16 || k % 4 === 0) h += `<text x="${cx}" y="${cy + R + 13}" text-anchor="middle">${k}</text>`;
     }
     if (curve) {
-      const y0 = cy + R + 50, A = 20;
+      // the arrow's two shadows: on the horizontal axis (real part, cos) and on the vertical axis (imaginary part, sin)
+      const y0 = cy + R + 50, A = 20, X = k => 10 + w * (k + 0.5);
       h += `<line x1="10" y1="${y0}" x2="${10 + W}" y2="${y0}" stroke="var(--border)"/>`;
-      let d = ""; for (let k = 0; k < n; k++) d += `${k ? "L" : "M"}${10 + w * (k + 0.5)} ${y0 - A * amps[k].re / mx} `;
-      h += `<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`;
-      for (let k = 0; k < n; k++) h += `<circle cx="${10 + w * (k + 0.5)}" cy="${y0 - A * amps[k].re / mx}" r="2.5" fill="var(--muted)"/>`;
-      h += `<text x="${10 + W}" y="${y0 + A + 16}" text-anchor="end">real part (cos of the angle)</text>`;
+      for (const [part, col, dash] of [["re", "var(--accent)", ""], ["im", "var(--bad)", "5 4"]]) {
+        let d = ""; for (let k = 0; k < n; k++) d += `${k ? "L" : "M"}${X(k)} ${y0 - A * amps[k][part] / mx} `;
+        h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="${dash}"/>`;
+        for (let k = 0; k < n; k++) h += `<circle cx="${X(k)}" cy="${y0 - A * amps[k][part] / mx}" r="2.3" fill="${col}"/>`;
+      }
+      h += `<text x="10" y="${y0 + A + 16}" style="fill:var(--accent)">— real part (cos of the angle)</text>` +
+           `<text x="${10 + W}" y="${y0 + A + 16}" text-anchor="end" style="fill:var(--bad)">- - imaginary part (sin of the angle)</text>`;
     }
     if (M > n) h += `<text x="${10 + W}" y="${H - 2}" text-anchor="end">showing k = 0 to ${n - 1} of ${M}</text>`;
     svg.innerHTML = h;
@@ -2362,6 +2442,7 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     const j = +sl.value, wv = wave(j, M), curve = $("s55-re").checked;
     $("s55-jo").textContent = `${j}`;
     drawDials($("s55-dials"), wv, { curve });
+    $("s55-curvenote").style.display = curve ? "" : "none";
     const turn = j / M;
     $("s55-read").innerHTML = j === 0
       ? `j = 0: the arrow never turns. Every amplitude is the same, 1/√${M}: this flat wave is the uniform superposition (what the Hadamards made).`
@@ -2373,6 +2454,123 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
   $("s55-j").addEventListener("input", s55a);
   $("s55-re").addEventListener("change", s55a);
   document.addEventListener("s5change", s55a);
+
+
+  // ---- 5.5 part B and C: the comb as a sum of waves; arrows on a circle ----
+  const C = (re, im) => ({ re, im });
+  function combInfo() {
+    const N = S5.N, a = S5.a, M = 2 ** S5.m, vals = cycleValues(), r = vals.length;
+    const v = v54 === null ? 1 : v54;
+    let k0 = 0; while (pw5(a, k0, N) !== v) k0++;
+    const teeth = []; for (let k = k0; k < M; k += r) teeth.push(k);
+    return { N, a, M, r, v, vals, k0, teeth, A: teeth.length };
+  }
+  function probs(ci) {               // P(y) after F† applied to the comb
+    const { M, teeth, A } = ci, P = new Array(M);
+    for (let y = 0; y < M; y++) { let re = 0, im = 0;
+      for (const k of teeth) { const t = -2 * Math.PI * ((k * y) % M) / M; re += Math.cos(t); im += Math.sin(t); }
+      P[y] = (re * re + im * im) / (A * M); }
+    return P;
+  }
+  function drawProb(svg, P, ci, sel = null) {
+    const M = P.length, W = 620, x0 = 40, y0 = 128, H = 108, bw = W / M, mx = Math.max(...P);
+    const top = mx <= 0.25 ? 0.25 : mx <= 0.5 ? 0.5 : 1;
+    let h = `<line x1="${x0}" y1="${y0}" x2="${x0 + W}" y2="${y0}" stroke="var(--border)"/>` +
+            `<line x1="${x0}" y1="${y0 - H}" x2="${x0 + W}" y2="${y0 - H}" stroke="var(--border)" stroke-dasharray="2 4"/>` +
+            `<text x="${x0 - 5}" y="${y0 - H + 4}" text-anchor="end">${top}</text><text x="${x0 - 5}" y="${y0 + 4}" text-anchor="end">0</text>`;
+    for (let s = 0; s < ci.r; s++) { const x = x0 + (s * M / ci.r + 0.5) * bw;
+      h += `<line x1="${x}" y1="${y0 - H}" x2="${x}" y2="${y0}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>`; }
+    P.forEach((p, y) => { const hh = p / top * H, on = y === sel;
+      h += `<rect data-y="${y}" x="${x0 + y * bw}" y="${y0 - H}" width="${bw}" height="${H}" fill="transparent" style="cursor:${sel === null ? "default" : "pointer"}"/>`;
+      if (hh > 0.15 || on) h += `<rect data-y="${y}" x="${x0 + y * bw + bw * 0.12}" y="${y0 - Math.max(hh, on ? 1.5 : 0)}" width="${Math.max(bw * 0.76, 0.9)}" height="${Math.max(hh, on ? 1.5 : 0)}" fill="${on ? "var(--bad)" : "var(--accent)"}" style="pointer-events:none"/>`; });
+    if (sel !== null) { const x = x0 + (sel + 0.5) * bw; h += `<path d="M${x - 5} ${y0 + 12} L${x + 5} ${y0 + 12} L${x} ${y0 + 4} Z" fill="var(--bad)"/>`; }
+    h += `<text x="${x0}" y="${y0 + 24}">y = 0</text><text x="${x0 + W}" y="${y0 + 24}" text-anchor="end">y = ${M - 1}</text>`;
+    svg.innerHTML = h;
+  }
+  function vButtons(id, ci) {
+    const el = $(id);
+    el.innerHTML = ci.vals.map(x => `<button type="button" class="vbtn ${x === ci.v ? "on" : ""}" data-v="${x}">${x}</button>`).join("") +
+      (v54 === null ? ` <span class="muted" style="font-size:13px">(not measured in 5.4 yet, so v = 1 is used)</span>` : "");
+    el.querySelectorAll("button").forEach(bt => bt.addEventListener("click", () => { v54 = +bt.dataset.v; s54(); s55b(); s55c(); }));
+  }
+  const fmt = x => Number.isInteger(x) ? `${x}` : x.toFixed(2);
+
+  function s55b() {
+    const ci = combInfo(), { M, r, k0, teeth, A } = ci, sl = $("s55b-n");
+    vButtons("s55b-vals", ci);
+    sl.max = r; if (+sl.value > r) sl.value = r;
+    const n = +sl.value; $("s55b-no").textContent = `${n} of ${r}`;
+    const amp = 1 / Math.sqrt(A), tooth = new Set(teeth);
+    drawDials($("s55b-comb"), [...Array(M).keys()].map(k => C(tooth.has(k) ? amp : 0, 0)), { max: amp });
+    const comp = s => [...Array(M).keys()].map(k => { const t = 2 * Math.PI * s * (k - k0) / r; return C(Math.cos(t) * amp / r, Math.sin(t) * amp / r); });
+    let rows = "";
+    for (let s = 0; s < n; s++) rows += `<div class="rowlab">Wave s = ${s}: turns ${s}/${r} of a circle per step, frequency s·M/r = ${fmt(s * M / r)}` +
+      `</div><svg class="dials" id="s55b-w${s}" role="img" aria-label="Wave ${s}"></svg>`;
+    $("s55b-rows").innerHTML = rows;
+    const sum = [...Array(M).keys()].map(() => C(0, 0));
+    for (let s = 0; s < n; s++) { const w = comp(s); drawDials($("s55b-w" + s), w, { max: amp / r, color: "var(--muted)" });
+      w.forEach((z, k) => { sum[k].re += z.re; sum[k].im += z.im; }); }
+    drawDials($("s55b-sum"), sum, { max: amp });
+    $("s55b-read").innerHTML = n === r
+      ? `All ${r} waves added: the sum is exactly the comb. At each tooth (k = ${teeth.slice(0, 4).join(", ")}${A > 4 ? ", …" : ""}) the ${r} arrows agree; everywhere else they cancel.`
+      : `${n} of ${r} waves: the sum is largest at the teeth, but the other values of k have not cancelled yet. Keep adding.`;
+    const P = probs(ci); drawProb($("s55b-prob"), P, ci);
+    const peaks = [...Array(r).keys()].map(s => s * M / r);
+    if (M % r === 0) $("s55b-out").innerHTML = `r = ${r} divides M = ${M}: the output is exactly y ∈ {${peaks.join(", ")}}, each with probability 1/${r} = ${(1 / r).toFixed(3)}.`;
+    else { const near = peaks.map(Math.round), pn = near.reduce((t, y) => t + P[y % M], 0);
+      $("s55b-out").innerHTML = `r = ${r} does not divide M = ${M}: s·M/r = ${peaks.map(fmt).join(", ")} are not whole numbers. ` +
+        `The nearest whole numbers (${near.join(", ")}) together get probability ${pn.toFixed(3)}; the rest leaks onto their neighbours.`; }
+  }
+  $("s55b-n").addEventListener("input", s55b);
+  document.addEventListener("s5change", () => { $("s55b-n").value = 1; s55b(); });
+
+  function s55c() {
+    const ci = combInfo(), { M, r, teeth, A } = ci, sl = $("s55c-y");
+    vButtons("s55c-vals", ci);
+    sl.max = M - 1; if (+sl.value > M - 1) sl.value = 1;
+    const y = +sl.value; $("s55c-yo").textContent = `${y}`;
+    // the chain: one arrow per tooth, length 1/√(AM), angle −k·y/M of a circle, laid head to tail
+    const len = 1 / Math.sqrt(A * M), pts = [[0, 0]];
+    teeth.forEach(k => { const t = -2 * Math.PI * ((k * y) % M) / M, [px, py] = pts[pts.length - 1]; pts.push([px + len * Math.cos(t), py + len * Math.sin(t)]); });
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const [xa, xb, ya, yb] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const base = 280 / (A * len), dim = Math.max(xb - xa, yb - ya) * base;     // base: a straight chain is 280 units long
+    const zoom = dim < 70 ? Math.min(30, 200 / Math.max(dim, 1e-6)) : 1, sc = base * zoom;
+    const mx0 = (xa + xb) / 2, my0 = (ya + yb) / 2, X = q => 170 + (q[0] - mx0) * sc, Y = q => 160 - (q[1] - my0) * sc;
+    let h = "";
+    for (let i = 1; i < pts.length; i++)
+      h += `<line x1="${X(pts[i - 1])}" y1="${Y(pts[i - 1])}" x2="${X(pts[i])}" y2="${Y(pts[i])}" stroke="${i === 1 ? "var(--text)" : "var(--muted)"}" stroke-width="${A > 40 ? 1.2 : 1.8}" stroke-linecap="round"/>` +
+           (A <= 40 ? `<circle cx="${X(pts[i])}" cy="${Y(pts[i])}" r="1.8" fill="var(--muted)"/>` : "");
+    const end = pts[pts.length - 1], res = Math.hypot(end[0], end[1]);
+    h += `<line x1="${X(pts[0])}" y1="${Y(pts[0])}" x2="${X(end)}" y2="${Y(end)}" stroke="var(--bad)" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>` +
+         `<circle cx="${X(pts[0])}" cy="${Y(pts[0])}" r="3.5" fill="var(--text)"/><circle cx="${X(end)}" cy="${Y(end)}" r="3.5" fill="var(--bad)"/>` +
+         `<text x="6" y="318">dark: first arrow · red: start to end</text>` +
+         `<text x="6" y="334">${zoom > 1 ? `shown ${zoom.toFixed(1)}× larger than a peak's scale` : "same scale as a peak"}</text>`;
+    $("s55c-chain").innerHTML = h;
+    const P = probs(ci); drawProb($("s55c-prob"), P, ci, y);
+    $("s55c-prob").querySelectorAll("rect[data-y]").forEach(el => el.addEventListener("click", () => { sl.value = el.dataset.y; s55c(); }));
+    const step = r * y / M, frac = step - Math.floor(step), whole = Math.abs(frac) < 1e-9;
+    $("s55c-read").innerHTML = `${A} teeth, so ${A} arrows, each of length 1/√(${A}·${M}) = ${len.toFixed(4)}. ` +
+      `From one tooth to the next the angle changes by r·y/M = ${r}·${y}/${M} = ${whole ? step : step.toFixed(3)} of a circle` +
+      (whole ? `, a whole number of turns: every arrow points the same way. <b>A peak.</b>` :
+               `; only the part after the decimal point matters (${frac.toFixed(3)} of a circle), so the chain ${frac > 0.06 && frac < 0.94 ? "curls up" : "bends slowly"}.`) +
+      `<br>Distance from start to end: ${res.toFixed(4)}, so P(y = ${y}) = ${res.toFixed(4)}² = <b>${(res * res).toFixed(4)}</b>.`;
+  }
+  function jumpPeak(dir) {
+    const ci = combInfo(), M = ci.M, y = +$("s55c-y").value;
+    const peaks = [...Array(ci.r + 1).keys()].map(s => Math.round(s * M / ci.r) % M).sort((p, q) => p - q);
+    const uniq = [...new Set(peaks)];
+    let t = dir > 0 ? uniq.find(p => p > y) : [...uniq].reverse().find(p => p < y);
+    if (t === undefined) t = dir > 0 ? uniq[0] : uniq[uniq.length - 1];
+    $("s55c-y").value = t; s55c();
+  }
+  $("s55c-y").addEventListener("input", s55c);
+  $("s55c-prev").addEventListener("click", () => jumpPeak(-1));
+  $("s55c-next").addEventListener("click", () => jumpPeak(1));
+  document.addEventListener("s5change", () => { $("s55c-y").value = 1; s55c(); });
+  // keep B and C in step with a measurement made in 5.4
+  $("s54-meas").addEventListener("click", () => { s55b(); s55c(); });
+  $("s54-vals").addEventListener("click", e => { if (e.target.closest("button")) { s55b(); s55c(); } });
   drawCircuit($("circ-5"), 5);
 
   S5.drawCircuit = drawCircuit; S5.drawJoint = drawJoint;

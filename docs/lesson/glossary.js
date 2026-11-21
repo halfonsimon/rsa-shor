@@ -261,6 +261,14 @@ window.GLOSSARY = {
           "goes once around and returns to the start, so the total is 0. This cancellation is why different waves are " +
           "orthogonal, and why F† turns a comb into sharp peaks.",
   },
+  interference: {
+    title: "Interference",
+    short: "When amplitudes are added, arrows pointing the same way reinforce each other and arrows pointing opposite ways cancel.",
+    long: "Amplitudes are complex numbers, so adding them is adding arrows. If the arrows line up, the total is long and that outcome " +
+          "becomes likely (constructive interference). If they point in spread-out directions, they cancel and the outcome becomes " +
+          "unlikely (destructive interference). The inverse Fourier transform is arranged so that the wrong answers cancel and the " +
+          "outcomes y close to s·M/r reinforce."
+  },
   factoring: {
     title: "Factoring",
     short: "Splitting a number into its prime factors: 143 → 11 × 13.",
