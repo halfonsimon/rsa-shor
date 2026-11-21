@@ -974,7 +974,7 @@
 
 <p>
   Now the main question: how do you apply U exactly k times, when the top register holds <i>every</i> k at once? A gate can't ask
-  "what is k?". One fixed circuit has to give each branch of the superposition its own number of multiplications.
+  "what is k?". One fixed circuit has to give every value of k in the superposition its own number of multiplications.
   <span class="term" data-term="controlled">Controlled</span> gates and the binary digits of k solve this:
 </p>
 <ol class="steps">
@@ -984,26 +984,26 @@
   <li><b>One controlled gate per counting qubit.</b> Qubit j holds the digit worth 2<sup>j</sup>. Its gate: "if this qubit is 1, multiply the bottom
       register by a<sup>2<sup>j</sup></sup> mod N". The constants come from <span class="term" data-term="repeatedSquaring">repeated squaring</span>
       on a normal computer, for example 7 → 7² ≡ 4 → 4² ≡ 1 → 1 (mod 15).</li>
-  <li><b>All branches at once.</b> In each term |k⟩|b⟩ the counting qubits hold the digits of that k, and each gate acts on every term separately
-      (linearity). So in each branch, the gates that fire are exactly the digits of k: their exponents add up to k, and the branch ends with
+  <li><b>Every k at once.</b> In each term |k⟩|b⟩ the counting qubits hold the digits of that k, and each gate acts on every term separately
+      (linearity). So for each k, the gates that fire are exactly the digits of k that are 1: their exponents add up to k, and that term ends with
       a<sup>k</sup> mod N. m gates handle all 2<sup>m</sup> values of k.</li>
 </ol>
 
 <div class="lab" id="s53b-lab">
-  <h3>Watch the controlled gates act on every branch</h3>
+  <h3>Watch the controlled gates act on every k</h3>
   <p class="lab-hint">Each counting qubit (already in superposition from 5.2) gets a control line down to its own gate on the bottom register.
-     Step through the gates or press Play. The table follows a few branches k, and the grid shows the whole state.</p>
+     Step through the gates or press Play. The table follows each k through its binary digits, and the grid shows the whole state.</p>
   <div class="controls">
     <label style="flex:1;min-width:240px">Controlled gates applied: <span class="mono" id="s53-jo"></span>
       <input type="range" id="s53-j" min="0" max="4" step="1" value="0" style="width:100%"></label>
     <button type="button" id="s53-play">Play</button>
     <button type="button" id="s53-reset">Reset</button>
-    <label>Highlight branch k <select id="s53-k"></select></label>
+    <label>Highlight k <select id="s53-k"></select></label>
   </div>
   <svg class="wires" id="s53-wires" role="img" aria-label="Each counting qubit controls one multiplication on the bottom register"></svg>
   <div class="twocol">
     <div>
-      <div class="panel-title">The bottom register in each branch, gate by gate</div>
+      <div class="panel-title">Each k: its binary digits decide which gates fire</div>
       <div class="btab-wrap"><table class="btab" id="s53-btab"></table></div>
       <div class="note" id="s53-bnote" style="margin-top:6px"></div>
     </div>
@@ -2020,13 +2020,13 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     const m = S5.m, svg = $("s53-wires"), c = consts53();
     const rows = m <= 6 ? [...Array(m).keys()].map(q => ({ qs: [q] }))
       : [{ qs: [0] }, { qs: [1] }, { qs: [2] }, { qs: [...Array(m - 4).keys()].map(i => i + 3), dots: true }, { qs: [m - 1] }];
-    const R = 30, yb = 20 + rows.length * R + 26, H = yb + 56, X0 = 96, X1 = 530, gx0 = 150, gstep = Math.min(78, (X1 - 30 - gx0) / Math.max(rows.length - 1, 1));
+    const R = 30, yb = 20 + rows.length * R + 26, H = yb + 72, X0 = 112, X1 = 530, gx0 = 150, gstep = Math.min(78, (X1 - 30 - gx0) / Math.max(rows.length - 1, 1));
     svg.setAttribute("viewBox", `0 0 680 ${H}`);
     let h = "";
     rows.forEach((row, i) => {
       const y = 20 + i * R, qs = row.qs;
-      const lbl = row.dots ? `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan><tspan dy="-4"> … q</tspan><tspan dy="4" style="font-size:10px">${qs[qs.length - 1]}</tspan>`
-                           : `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan>`;
+      const lbl = row.dots ? `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan><tspan dy="-4"> … q</tspan><tspan dy="4" style="font-size:10px">${qs[qs.length - 1]}</tspan><tspan dy="-4">: |+⟩</tspan>`
+                           : `q<tspan dy="4" style="font-size:10px">${qs[0]}</tspan><tspan dy="-4">: |+⟩</tspan>`;
       h += `<text x="8" y="${y + 5}">${lbl}</text>`;
       h += `<line class="flow" x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" stroke="var(--accent)" stroke-width="2" opacity=".55" ${row.dots ? 'stroke-dasharray="2 5"' : ""}/>`;
       const gx = gx0 + i * gstep, done = qs.every(q => q < j), act = pulse && qs.includes(pulse.q);
@@ -2043,7 +2043,8 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
       h += `<line x1="${a0}" y1="${yb}" x2="${a1}" y2="${yb}" stroke="var(--muted)" stroke-width="2"/>`; }
     const out = j === 0 ? "|1⟩ (every k)" : j < m ? `${j} of ${m} gates` : `|a<tspan dy="-5" style="font-size:9px">k</tspan><tspan dy="5"> mod N⟩ (own k)</tspan>`;
     h += `<text x="${X1 + 8}" y="${yb + 5}" style="font-size:12.5px">${out}</text>`;
-    h += `<text x="8" y="${H - 8}" class="muted-t">Gate j multiplies by a^(2^j) mod N = ${c.slice(0, Math.min(m, 6)).join(", ")}${m > 6 ? ", …" : ""} (for a = ${S5.a}, N = ${S5.N}), and acts only in branches where qubit j is 1.</text>`;
+    h += `<text x="8" y="${H - 26}" class="muted-t">|+⟩ = (|0⟩ + |1⟩)/√2: each counting qubit is in this state after its Hadamard (5.2).</text>`;
+    h += `<text x="8" y="${H - 8}" class="muted-t">Gate j multiplies by a^(2^j) mod N = ${c.slice(0, Math.min(m, 6)).join(", ")}${m > 6 ? ", …" : ""} (for a = ${S5.a}, N = ${S5.N}), and acts only where qubit j is 1.</text>`;
     svg.innerHTML = h;
   }
 
@@ -2058,20 +2059,26 @@ window.lessonTipHolds = el => { const t = window.lessonTip; return !!(t && t.own
     const pick = +kSel.value;
     drawWires53(j, pulse);
 
-    // branch table: rows = branches k, columns = bottom register after each gate
-    const cols = Math.min(m, 6);
-    let t = `<tr><th>branch k</th><th>start</th>${[...Array(cols).keys()].map(q => `<th>gate ${q}<br>× ${c[q]}</th>`).join("")}${m > cols ? "<th>…</th>" : ""}<th>a<sup>k</sup> mod ${N}</th></tr>`;
+    // table: one row per k. Its binary digits (q_{m-1} … q0) decide which gates fire; the fired constants multiply to a^k mod N.
+    const showQ = m <= 6 ? [...Array(m).keys()].reverse() : [m - 1, "…", 2, 1, 0];
+    let t = `<tr><th>k</th>${showQ.map(q => q === "…" ? "<th>…</th>" : `<th>q<sub>${q}</sub><br><span style="font-size:10.5px">× ${c[q]}</span></th>`).join("")}` +
+            `<th>gates that fire</th><th>bottom register</th><th>a<sup>k</sup> mod ${N}</th></tr>`;
     for (let k = 0; k < shown; k++) {
-      let v = 1, cells = "";
-      for (let q = 0; q < m; q++) {
+      const fired = [];
+      let v = 1;
+      for (let q = 0; q < m; q++) if (q < j && ((k >> q) & 1)) { fired.push(c[q]); v = v * c[q] % N; }
+      const digit = q => {
+        if (q === "…") return `<td class="later">…</td>`;
         const bit = (k >> q) & 1, applied = q < j;
-        if (applied && bit) v = v * c[q] % N;
-        if (q < cols) cells += `<td class="${!applied ? "later" : bit ? "fire" : ""}">${applied ? v : "·"}</td>`;
-      }
-      t += `<tr class="${k === pick ? "pick" : ""}"><td>${k} = ${k.toString(2).padStart(m, "0")}</td><td>1</td>${cells}${m > cols ? `<td>${j >= m ? v : "·"}</td>` : ""}<td>${j >= m ? `${pw5(a, k, N)} ✓` : ""}</td></tr>`;
+        return `<td class="${applied ? (bit ? "fire" : "") : "later"}">${bit}</td>`;
+      };
+      t += `<tr class="${k === pick ? "pick" : ""}"><td>${k}</td>${showQ.map(digit).join("")}` +
+           `<td style="text-align:left">${fired.length ? fired.map(x => "× " + x).join(" ") : "none"}</td>` +
+           `<td>${v}</td><td>${j >= m ? `${pw5(a, k, N)} ✓` : ""}</td></tr>`;
     }
     $("s53-btab").innerHTML = t;
-    $("s53-bnote").innerHTML = `Shaded cells: the gate fired in that branch (its qubit is 1). ${M > shown ? `Showing the first ${shown} of ${M} branches.` : ""}`;
+    $("s53-bnote").innerHTML = `Read each row as k in binary. A shaded digit is a 1 whose gate has already acted, so that gate multiplied the bottom register (which starts at 1). ` +
+      `Faded digits belong to gates not applied yet. ${M > shown ? `Showing k = 0 to ${shown - 1} of ${M}.` : ""}`;
 
     const amp = 1 / Math.sqrt(M);
     const cells = [...Array(M).keys()].map(k => ({ k, b: pw5(a, k % 2 ** j, N), amp }));
